@@ -294,7 +294,7 @@ for (const [f, t] of src) {
   for (const n of ["Trend Rider", "Rebound Rider"]) if (S.ALL_SIGNALS.some((x) => x.name === n) || S.VISIBLE_SIGNALS.includes(n) || S.isSignalVisible(n)) problems.push(`retire: ${n} is still listed or visible`);
   if (S.RETIRED_SIGNALS.join() !== "Trend Rider,Rebound Rider") problems.push("retire: RETIRED_SIGNALS should list Trend Rider and Rebound Rider");
   if (S.RETIRED_SIGNALS.some((n) => S.PUBLIC_TESTING.includes(n))) problems.push("retire: a retired signal is still a public test");
-  if (S.VISIBLE_SIGNALS.join() !== "Swing Rider,Flush Rider,Flow Rider,Calm Rider") problems.push("retire: VISIBLE_SIGNALS should be Swing Rider, Flush Rider, Flow Rider and Calm Rider");
+  if (S.VISIBLE_SIGNALS.join() !== "Swing Rider,Flush Rider,Flow Rider,Calm Rider,Crash Rider") problems.push("retire: VISIBLE_SIGNALS should be Swing Rider, Flush Rider, Flow Rider, Calm Rider and Crash Rider");
   // hand-built steady climb (every bar up, so RSI and ADX are high). Last finished bar closes near 275.
   const cfg = T.TREND_TFS["4h"];
   const B = []; for (let i = 0; i < 400; i++) { const p = 100 + i * 0.5; B.push({ time: i * cfg.baseSec * 1000, open: p, high: p + 1, low: p - 1, close: p + 0.5, vol: 1 }); }
@@ -499,7 +499,7 @@ for (const [f, t] of src) {
     const time = Math.floor(now / (s * 1000)) * s * 1000 - (p * 300 - 1 - i) * s * 1000, last = i === p * 300 - 2 && s === 3600;
     return last ? { time, open: 100, high: 102.9, low: 99.95, close: 102.8, volumeto: 10 } : { time, open: 100, high: 100.15, low: 99.85, close: 100 + (i % 2 ? 0.05 : -0.05), volumeto: 10 };
   });
-  const run = (gran) => RT.runTrend(sql, null, { now, forceFull: true, coins: ["BTC"], fetchGran: gran, getDailySMA: async () => 100, crowd: async () => null, getFlow: async () => null, resolveIo: { fetchCandles: async () => [], now } });
+  const run = (gran) => RT.runTrend(sql, null, { now, forceFull: true, coins: ["BTC"], fetchGran: gran, getDailySMA: async () => 100, crowd: async () => null, getFlow: async () => null, getCrash: async () => null, resolveIo: { fetchCandles: async () => [], now } });
   const r1 = await run(fetchGran);
   const rows = ins.filter((v) => v[2] === "Calm Rider");
   if (rows.length !== 1 || rows[0][3] !== "bull" || rows[0][1] !== "1h" || Math.abs(rows[0][5] - 102.8) > 1e-9 || !(rows[0][6] < 102.8) || !(rows[0][7] > 102.8)) problems.push("calm runner: expected exactly one Calm Rider buy on 1h at 102.8: " + JSON.stringify(rows));
@@ -508,6 +508,72 @@ for (const [f, t] of src) {
   ins.length = 0;
   await run(async (s, p) => { if (s === 900) throw new Error("down"); return fetchGran(s, p); });
   if (ins.filter((v) => v[2] === "Calm Rider" && v[1] === "30m").length) problems.push("calm runner: a missing 30 minute feed must not log a 30m trade");
+}
+
+// Crash Rider (lib/crash.js, v26.8): a buy 24 hours after a 5% one-day drop, only under the 200-week average. Built by hand; the module, the runner and the Market Meter row must agree.
+{
+  const K = await import(new URL("../lib/crash.js", import.meta.url));
+  const S = await import(new URL("../lib/signals.js", import.meta.url));
+  const R = await import(new URL("../lib/readiness.js", import.meta.url));
+  const RT = await import(new URL("../lib/trendRunner.js", import.meta.url));
+  const { brandName } = await import(new URL("../lib/brand.js", import.meta.url));
+  const H = 3600e3, D = 864e5;
+  if (K.CRASH_DROP_PCT !== 5 || K.CRASH_LOOKBACK !== 24 || K.CRASH_COOLDOWN !== 72 || K.CRASH_WAIT_BARS !== 25 || K.CRASH_AVG_DAYS !== 1400 || K.CRASH_STOP_PCT !== 10 || K.CRASH_TARGET_PCT !== 20 || K.CRASH_MAX_HOLD_MS !== 7 * 24 * H || K.CRASH_LABEL !== "Crash Rider" || K.CRASH_TFS.join() !== "4h") problems.push("crash: settings changed from the study (5% over 24h, 72h pause, wait 25 bars, 1400 days, stop 10, target 20, 7 days)");
+  const t0 = Date.UTC(2026, 5, 1), dropAt = 450;                    // the drop bar is hour 450; plan time is hour 475
+  const planTime = t0 + (dropAt + 25) * H;
+  const mk = (n, over = {}) => Array.from({ length: n }, (_, i) => {
+    const close = over[i] ?? (i >= dropAt ? 93 : 100); return { time: t0 + i * H, open: close, high: close, low: close, close };
+  });
+  const days = (close, n = 1445) => Array.from({ length: n }, (_, i) => ({ time: Math.floor(t0 / D) * D + (40 - (n - i)) * D, close }));
+  const all = mk(520);                                             // hours 0..519
+  const nowAt = (h) => t0 + h * H + 3 * 60e3;
+  const f1 = K.crashFires(all.slice(0, 476), days(200), nowAt(475));  // at plan time: bar 475 is the forming bar
+  if (f1.length !== 1) problems.push("crash: expected exactly one buy at plan time, got " + f1.length);
+  else {
+    const f = f1[0];
+    if (f.barTime !== t0 + dropAt * H || f.planTime !== planTime || Math.abs(f.entry - 93) > 1e-9 || Math.abs(f.stop - 83.7) > 1e-9 || Math.abs(f.target - 111.6) > 1e-9 || Math.abs(f.chg24 - -7) > 1e-9) problems.push("crash: wrong buy numbers " + JSON.stringify(f));
+  }
+  if (K.crashFires(all.slice(0, 475), days(200), nowAt(474)).length) problems.push("crash: must not buy before the plan time");
+  if (!K.crashFires(all.slice(0, 486), days(200), nowAt(485)).length) problems.push("crash: a plan 10 hours late should still buy (the scheduler can skip runs)");
+  if (K.crashFires(all.slice(0, 490), days(200), nowAt(489)).length) problems.push("crash: a plan older than 12 hours must be skipped");
+  if (K.crashFires(all.slice(0, 476), days(50), nowAt(475)).length) problems.push("crash: price above the 200-week average must not buy");
+  if (K.crashFires(all.slice(0, 476), days(200, 1420), nowAt(475)).length) problems.push("crash: fewer than 1400 daily closes must not buy");
+  const flat = mk(520, Object.fromEntries(Array.from({ length: 520 }, (_, i) => [i, 100 - Math.min(4.9, Math.max(0, i - 449) * 0.2)])));
+  if (K.crashEvents(flat.slice(0, 476)).length) problems.push("crash: a 4.9% drop is not a crash");
+  const two = mk(560, Object.fromEntries(Array.from({ length: 560 }, (_, i) => [i, i >= 480 ? 86 : i >= 450 ? 93 : 100])));
+  if (K.crashEvents(two.slice(0, 540)).length !== 1) problems.push("crash: a second drop inside the 72 hour pause must not count");
+  const holed = mk(476).filter((_, i) => i !== 440);
+  if (K.crashEvents(holed).some((e) => holed[e.i].time === t0 + dropAt * H)) problems.push("crash: a missing hourly bar in the 24 hour span must block the event");
+  if (K.avg200wAt(days(200), t0) !== 200 || K.avg200wAt(days(200, 1439), t0) !== null) problems.push("crash: the 200-week average needs exactly 1400 finished daily closes");
+  const st = K.crashState(all.slice(0, 460), days(200), nowAt(459));
+  if (!st || !st.below || !st.waiting || st.waiting.planTime !== planTime || Math.abs(st.chg24 - -7) > 1e-9) problems.push("crash: state should show the drop waiting for its buy: " + JSON.stringify(st));
+  const ce = S.ALL_SIGNALS.find((x) => x.name === "Crash Rider");
+  if (!ce || !ce.publicTest || !ce.serverOnly || ce.ready !== "crash" || ce.tfs.join() !== K.CRASH_TFS.join() || ce.coins.join() !== "BTC" || brandName("Crash Rider") !== "Crash Buy" || !ce.blurb || !ce.what) problems.push("crash: ALL_SIGNALS entry or brand name is wrong");
+  if (!S.SERVER_ONLY_SIGNALS.includes("Crash Rider") || !S.PUBLIC_TESTING.includes("Crash Rider")) problems.push("crash: must be server-only and a public test");
+  // the Market Meter row
+  const row = (c) => R.signalReadiness(ce, { candles: [], sma: null, now: nowAt(459), open: false, extra: { crash: c } });
+  const calm = row({ chg24: -1, price: 100, avg200w: 80, below: false, waiting: null });
+  if (!calm || calm.badge !== "Quiet" || calm.lines.length !== 2) problems.push("crash readiness: calm market should be Quiet with two checks: " + JSON.stringify(calm));
+  const half = row({ chg24: -6, price: 100, avg200w: 80, below: false, waiting: null });
+  if (!half || half.badge !== "1 of 2 met") problems.push("crash readiness: drop without the 200-week should be 1 of 2 met: " + JSON.stringify(half));
+  const both = row({ chg24: -6, price: 70, avg200w: 80, below: true, waiting: null });
+  if (!both || both.badge !== "Ready") problems.push("crash readiness: both checks should be Ready: " + JSON.stringify(both));
+  const due = row({ chg24: -2, price: 70, avg200w: 80, below: true, waiting: { planTime: nowAt(459) + 5 * H } });
+  if (!due || due.badge !== "Buy is due" || !/5 hours/.test(due.lines.at(-1).text)) problems.push("crash readiness: a waiting drop should say the buy is due in about 5 hours: " + JSON.stringify(due));
+  if (R.signalReadiness(ce, { candles: [], sma: null, now: nowAt(459), open: false, extra: {} }) !== null) problems.push("crash readiness: no data should leave the row out");
+  // through the real runner with a stand-in database: one Crash Buy with the right numbers, started at the moment it fired
+  const ins = []; const now = nowAt(475);
+  const sql = async (strs, ...vals) => { if (/INSERT INTO signal_track/.test(strs.join("?"))) { ins.push(vals); return [{ id: 1 }]; } return []; };
+  const fg = async (s, p) => Array.from({ length: p * 300 }, (_, i) => ({ time: Math.floor(now / (s * 1000)) * s * 1000 - (p * 300 - 1 - i) * s * 1000, open: 100, high: 100, low: 100, close: 100, volumeto: 10 }));
+  const run = () => RT.runTrend(sql, null, { now, forceFull: true, coins: ["BTC"], fetchGran: fg, getDailySMA: async () => 100, crowd: async () => null, getFlow: async () => null, getCrash: async () => ({ h1: all.slice(0, 476), days: days(200) }), resolveIo: { fetchCandles: async () => [], now } });
+  const r1 = await run();
+  const rows = ins.filter((v) => v[2] === "Crash Rider");
+  if (rows.length !== 1 || rows[0][3] !== "bull" || rows[0][1] !== "4h" || Math.abs(rows[0][5] - 93) > 1e-9 || Math.abs(rows[0][6] - 83.7) > 1e-9 || Math.abs(rows[0][7] - 111.6) > 1e-9 || rows[0][8] !== t0 + dropAt * H) problems.push("crash runner: expected exactly one Crash Rider buy on 4h at 93 (stop 83.7, target 111.6): " + JSON.stringify(rows));
+  else { const m = JSON.parse(rows[0][9]); if (m.scanFrom !== now || m.maxHoldMs !== K.CRASH_MAX_HOLD_MS) problems.push("crash runner: the resolver must start when the trade opens and cap at 7 days"); }
+  if (r1.byCoin.BTC.byTf["crash:4h"]?.opened !== 1 || r1.byCoin.BTC.byTf["crash:4h"]?.error) problems.push("crash runner: result should count one opened trade: " + JSON.stringify(r1.byCoin.BTC.byTf["crash:4h"]));
+  ins.length = 0;
+  await RT.runTrend(sql, null, { now, forceFull: true, coins: ["BTC"], fetchGran: fg, getDailySMA: async () => 100, crowd: async () => null, getFlow: async () => null, getCrash: async () => null, resolveIo: { fetchCandles: async () => [], now } });
+  if (ins.filter((v) => v[2] === "Crash Rider").length) problems.push("crash runner: a missing feed must not log a trade");
 }
 
 // v25.9: the version shown on the site (lib/version.js) must match the newest entry in memory/version-history.md.
