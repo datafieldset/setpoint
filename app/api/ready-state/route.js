@@ -13,14 +13,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  let flow = null;
+  let flow = null, crash = null, c = null;
+  try { c = await getCrashData(); } catch { /* the rows are simply left out */ }
   try {
     const d = await getFlowData();
-    if (d) flow = flowState(d.k15, d.days, Date.now());
+    if (d) flow = flowState(d.k15, d.days, Date.now(), c ? c.days : null); // v26.9: Flow Rider also reads the 200-week line
   } catch { /* the row is simply left out */ }
-  let crash = null; // v26.8: Crash Rider's 24 hour change, 200-week line and any buy that is due (lib/crash.js)
-  try {
-    const c = await getCrashData();
+  try { // v26.8: Crash Rider's 24 hour change, 200-week line and any buy that is due (lib/crash.js)
     if (c) crash = crashState(c.h1, c.days, Date.now());
   } catch { /* the row is simply left out */ }
   return NextResponse.json({ flow, crash }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60" } });

@@ -439,12 +439,19 @@ for (const [f, t] of src) {
   const now = t0 + (n - 1) * B15 + 3 * 60e3, ins = [];
   const sql = async (strs, ...vals) => { if (/INSERT INTO signal_track/.test(strs.join("?"))) { ins.push(vals); return [{ id: 1 }]; } return []; };
   const fetchGran = async (s, p) => Array.from({ length: p * 300 }, (_, i) => ({ time: Math.floor(now / (s * 1000)) * s * 1000 - (p * 300 - 1 - i) * s * 1000, low: 99.9, high: 100.1, open: 100, close: 100, volumeto: 10 }));
-  const deps = (getFlow) => ({ now, forceFull: true, coins: ["BTC"], fetchGran, getDailySMA: async () => 100, crowd: async () => null, getFlow, resolveIo: { fetchCandles: async () => [], now } });
+  const long = (c) => Array.from({ length: 1405 }, (_, i) => ({ time: lastDay - (1405 - i) * DAY, close: c })); // v26.9: the 200-week line is read from Crash Rider's daily feed
+  const deps = (getFlow, getCrash = async () => ({ h1: [], days: long(50) })) => ({ now, forceFull: true, coins: ["BTC"], fetchGran, getDailySMA: async () => 100, crowd: async () => null, getFlow, getCrash, resolveIo: { fetchCandles: async () => [], now } });
   const r1 = await RT.runTrend(sql, null, deps(async () => ({ k15, days })));
   const row = ins.find((v) => v[2] === "Flow Rider");
   if (!row || ins.length !== 1 || row[3] !== "bear" || row[1] !== "4h" || Math.abs(row[5] - 89.5) > 1e-9 || Math.abs(row[6] - 89.5 * 1.05) > 1e-9 || Math.abs(row[7] - 89.5 * 0.9) > 1e-9) problems.push("flow runner: expected exactly one Flow Rider short 4h at 89.5 / 93.975 / 80.55: " + JSON.stringify(ins));
   else if (!JSON.parse(row[9]).maxHoldMs || JSON.parse(row[9]).maxHoldMs !== 7 * DAY) problems.push("flow runner: the row must carry the 7 day limit");
   if (r1.byCoin.BTC.byTf["flow:4h"]?.opened !== 1) problems.push("flow runner: result should count one opened trade");
+  ins.length = 0;
+  await RT.runTrend(sql, null, deps(async () => ({ k15, days }), async () => ({ h1: [], days: long(200) }))); // price 89.5 is under a 200 week line of 200: no short
+  if (ins.some((v) => v[2] === "Flow Rider")) problems.push("flow runner: a short fired while price was under the 200-week line");
+  ins.length = 0;
+  await RT.runTrend(sql, null, deps(async () => ({ k15, days }), async () => null)); // no 200-week data: fail closed
+  if (ins.some((v) => v[2] === "Flow Rider")) problems.push("flow runner: a short fired with no 200-week data (should fail closed)");
   ins.length = 0;
   const r2 = await RT.runTrend(sql, null, deps(async () => null));
   if (ins.length || r2.byCoin.BTC.byTf["flow:4h"]?.skipped !== "feed_unavailable" || r2.byCoin.BTC.feedFailed) problems.push("flow runner: a missing Binance feed must log nothing and must not count as a failed scan");

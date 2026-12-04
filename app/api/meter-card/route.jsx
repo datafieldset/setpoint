@@ -27,7 +27,7 @@ function loadFonts() {
   return fonts;
 }
 
-const RED = "#FF4D5E", GREEN = "#00D179", AMBER = "#F5B544", GREY = "#8FA39A";
+const RED = "#FF4D5E", GREEN = "#00D179", AMBER = "#F5B544", GOLD = "#FFD24A", GREY = "#8FA39A"; // GOLD: the Golden cross badge (a touch yellower than AMBER, which means "testing the line")
 const TONE = { amber: AMBER, green: GREEN, red: RED };
 const col = (up) => (up === null ? "#93A69D" : up ? GREEN : RED);
 
@@ -111,8 +111,7 @@ export async function GET(request) {
           <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", marginTop: 28, height: 112, border: "1px solid #1F2B25", borderRadius: 20, background: "#0E1512", padding: "18px 30px" }}>
             <div style={flex({ alignItems: "center", justifyContent: "space-between", fontSize: 28, fontWeight: 600 })}>
               <div style={flex({ alignItems: "center" })}>
-                <span>Golden cross</span>
-                <span style={{ marginLeft: 12, borderRadius: 9, padding: "4px 14px", fontSize: 24, background: c.goldenCross ? "rgba(0,209,121,0.16)" : "rgba(255,77,94,0.16)", color: c.goldenCross ? GREEN : RED }}>{c.goldenCross ? "ON" : "OFF"}</span>
+                <span style={{ borderRadius: 9, padding: "4px 14px", fontSize: 26, background: c.goldenCross ? "rgba(255,210,74,0.16)" : "rgba(255,77,94,0.16)", color: c.goldenCross ? GOLD : RED }}>{c.goldenCross ? "Golden cross" : "Death cross"}</span>
               </div>
               {c.fng && (
                 <div style={flex({ alignItems: "center", fontWeight: 500, color: GREY })}>
