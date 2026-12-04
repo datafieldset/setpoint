@@ -199,7 +199,7 @@ export function LongTermLines({ weekly200, price: livePrice, locked = false, onL
     cross: line200 != null ? <>Dashed blue is the 50-day (${fmtPrice(line50)}), violet is the 200-day (${fmtPrice(line200)}). {line50 >= line200 ? "The 50 is above the 200, a golden cross. Green fill: 50 above 200." : "The 50 is below the 200, a death cross. Red fill: 50 below 200."} The dot is the most recent cross.</> : null,
     w200: lineW != null ? <>White line is Bitcoin's weekly close over the last 75 weeks, the dashed line is the 200-week average (${fmtPrice(lineW)}), {Math.abs(((price - lineW) / lineW) * 100).toFixed(1)}% {price >= lineW ? "below" : "above"} price. Green fill: price above the line. Red: below.</> : null,
   };
-  const tabs = [["d50", "50‑day", weekly200.dailyPrice?.length > 1], ["d200", "200‑day", weekly200.dailyPrice200?.length > 1 && line200 != null], ["w200", "200‑week", weekly200.priceSeries?.length > 1 && lineW != null], ["cross", "Golden cross", weekly200.dailySeries?.length > 1 && line200 != null]].filter((t) => t[2]);
+  const tabs = [["d50", "50‑day", weekly200.dailyPrice?.length > 1], ["d200", "200‑day", weekly200.dailyPrice200?.length > 1 && line200 != null], ["w200", "200‑week", weekly200.priceSeries?.length > 1 && lineW != null], ["cross", line200 != null && line50 < line200 ? "Death cross" : "Golden cross", weekly200.dailySeries?.length > 1 && line200 != null]].filter((t) => t[2]);
   const isOpen = (k) => !locked || k === "w200";
   const active = tabs.some((t) => t[0] === tab && isOpen(t[0])) ? tab : (tabs.find((t) => isOpen(t[0])) || tabs[0])?.[0];
   const golden = line200 != null && line50 >= line200;
