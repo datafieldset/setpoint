@@ -53,6 +53,7 @@ export const METER_CSS = `
 .lt-tab{flex:1;min-height:44px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;line-height:1.15;padding:0 2px;font-weight:500;cursor:pointer;text-wrap:balance}
 .lt-tab.on{background:var(--border);color:var(--text);font-weight:700}
 .lt-tab:focus-visible,.lt-about:focus-visible{outline:2px solid var(--green-soft);outline-offset:2px}
+.lt-legend.cross-note p{margin:0 0 6px;font-size:13px;line-height:1.5}
 .lt-legend{font-size:12px;color:var(--text);line-height:1.45;margin-top:2px}
 .lt-about{background:none;border:0;padding:0;font:inherit;color:var(--muted);text-decoration:underline;cursor:pointer}
 .lt-about-text{margin-top:6px}

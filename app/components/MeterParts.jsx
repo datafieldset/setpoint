@@ -196,7 +196,7 @@ export function LongTermLines({ weekly200, price: livePrice, locked = false, onL
   const legends = {
     d50: <>White line is Bitcoin's daily close, dashed blue is the 50-day average (${fmtPrice(line50)}). Green fill: price above the line. Red: below.</>,
     d200: line200 != null ? <>White line is Bitcoin's daily close, dashed violet is the 200-day average (${fmtPrice(line200)}), {Math.abs(((price - line200) / line200) * 100).toFixed(1)}% {price >= line200 ? "below" : "above"} price. Green fill: price above the line. Red: below.</> : null,
-    cross: line200 != null ? <>Dashed blue is the 50-day (${fmtPrice(line50)}), violet is the 200-day (${fmtPrice(line200)}). {line50 >= line200 ? "The 50 is above the 200, a golden cross. Green fill: 50 above 200." : "The 50 is below the 200, a death cross. Red fill: 50 below 200."} The dot is the most recent cross.</> : null,
+    cross: line200 != null ? crossNote(line50 >= line200, crossAgeDays(weekly200.dailySeries)) : null,
     w200: lineW != null ? <>White line is Bitcoin's weekly close over the last 75 weeks, the dashed line is the 200-week average (${fmtPrice(lineW)}), {Math.abs(((price - lineW) / lineW) * 100).toFixed(1)}% {price >= lineW ? "below" : "above"} price. Green fill: price above the line. Red: below.</> : null,
   };
   const tabs = [["d50", "50‑day", weekly200.dailyPrice?.length > 1], ["d200", "200‑day", weekly200.dailyPrice200?.length > 1 && line200 != null], ["w200", "200‑week", weekly200.priceSeries?.length > 1 && lineW != null], ["cross", line200 != null && line50 < line200 ? "Death cross" : "Golden cross", weekly200.dailySeries?.length > 1 && line200 != null]].filter((t) => t[2]);
@@ -231,7 +231,7 @@ export function LongTermLines({ weekly200, price: livePrice, locked = false, onL
       {active === "cross" && <CrossoverChart series={weekly200.dailySeries} />}
       {active === "d200" && <PriceVs50Chart series={weekly200.dailyPrice200} price={livePrice} field="sma200" lineColor={LINE_TINT["200-day"]} />}
       {active === "w200" && <PriceVsMaChart series={weekly200.priceSeries} maValue={lineW} price={livePrice} lineColor={f.key === "200-week" ? toneVar : "var(--muted)"} />}
-      <div className="lt-legend">{legends[active]}{locked ? " The other three charts unlock with a free account." : ""}</div>
+      <div className={`lt-legend${active === "cross" ? " cross-note" : ""}`}>{legends[active]}{locked ? " The other three charts unlock with a free account." : ""}</div>
       <div className="w200-note">
         Context, not a trading signal.{" "}
         <button className="lt-about" onClick={() => setAbout((v) => !v)} aria-expanded={about}>{about ? "Hide" : "About these lines"}</button>
@@ -267,6 +267,30 @@ function PriceVsMaChart({ series, maValue, price, lineColor = "var(--muted)" }) 
       </div>
       <ChartAxis labels={buildAxisLabels(series, 4, true)} />
     </div>
+  );
+}
+
+// v27.1 (Dec 4, Na wrote the wording): two plain sentences under the cross chart. "just" only while the cross is under 14 days old.
+function crossAgeDays(series) {
+  if (!series || series.length < 2) return null;
+  for (let i = series.length - 1; i > 0; i--) {
+    const pd = series[i - 1].sma50 - series[i - 1].sma200, cd = series[i].sma50 - series[i].sma200;
+    if ((pd <= 0 && cd > 0) || (pd >= 0 && cd < 0)) return (series[series.length - 1].time - series[i].time) / 864e5;
+  }
+  return null;
+}
+function crossNote(golden, age) {
+  const just = age != null && age <= 14;
+  return golden ? (
+    <>
+      <p>The 50-day {just ? "just climbed above" : "is above"} the 200-day. That's a golden cross, a bullish sign.</p>
+      <p>It lasts until the 50-day drops back under the 200-day. That's slow and takes weeks of lower prices.</p>
+    </>
+  ) : (
+    <>
+      <p>The 50-day {just ? "just dropped under" : "is under"} the 200-day. That's a death cross, a bearish sign.</p>
+      <p>It lasts until the 50-day climbs back above the 200-day. That's slow and takes weeks of higher prices.</p>
+    </>
   );
 }
 
