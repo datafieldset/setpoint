@@ -6,17 +6,19 @@
 import { NextResponse } from "next/server";
 import { getFlowData } from "../../../lib/flowFeed.js";
 import { flowState } from "../../../lib/flow.js";
-import { getCrashData } from "../../../lib/crashFeed.js"; // daily closes for the 200-week line
+import { getCrashData } from "../../../lib/crashFeed.js"; // daily closes (the 200-week line, the 50 and 200-day lines) and hourly bars
+import { breakdownState } from "../../../lib/breakdown.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  let flow = null, c = null;
+  let flow = null, breakdown = null, c = null;
   try { c = await getCrashData(); } catch { /* the rows are simply left out */ }
   try {
     const d = await getFlowData();
     if (d) flow = flowState(d.k15, d.days, Date.now(), c ? c.days : null); // v26.9: Flow Rider also reads the 200-week line
   } catch { /* the row is simply left out */ }
-  return NextResponse.json({ flow }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60" } });
+  try { if (c) breakdown = breakdownState(c.h1, c.days, Date.now()); } catch { /* the row is simply left out */ }
+  return NextResponse.json({ flow, breakdown }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60" } });
 }

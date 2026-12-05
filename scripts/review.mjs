@@ -283,7 +283,7 @@ for (const [f, t] of src) {
   for (const n of ["Trend Rider", "Rebound Rider", "Flush Rider", "Crash Rider"]) if (S.ALL_SIGNALS.some((x) => x.name === n) || S.VISIBLE_SIGNALS.includes(n) || S.isSignalVisible(n)) problems.push(`retire: ${n} is still listed or visible`);
   if (S.RETIRED_SIGNALS.join() !== "Trend Rider,Rebound Rider,Flush Rider,Crash Rider") problems.push("retire: RETIRED_SIGNALS should list Trend Rider, Rebound Rider, Flush Rider and Crash Rider");
   if (S.RETIRED_SIGNALS.some((n) => S.PUBLIC_TESTING.includes(n))) problems.push("retire: a retired signal is still a public test");
-  if (S.VISIBLE_SIGNALS.join() !== "Swing Rider,Flow Rider,Calm Rider") problems.push("retire: VISIBLE_SIGNALS should be Swing Rider, Flow Rider and Calm Rider");
+  if (S.VISIBLE_SIGNALS.join() !== "Swing Rider,Flow Rider,Calm Rider,Breakdown Rider") problems.push("retire: VISIBLE_SIGNALS should be Swing Rider, Flow Rider, Calm Rider and Breakdown Rider");
   // hand-built steady climb (every bar up, so RSI and ADX are high). Last finished bar closes near 275.
   const cfg = T.TREND_TFS["4h"];
   const B = []; for (let i = 0; i < 400; i++) { const p = 100 + i * 0.5; B.push({ time: i * cfg.baseSec * 1000, open: p, high: p + 1, low: p - 1, close: p + 0.5, vol: 1 }); }
@@ -550,6 +550,67 @@ for (const [f, t] of src) {
   const run = () => RT.runTrend(sql, null, { now, forceFull: true, coins: ["BTC"], fetchGran: fg, getDailySMA: async () => 100, crowd: async () => null, getFlow: async () => null, getCrash: async () => ({ h1: all.slice(0, 476), days: days(200) }), resolveIo: { fetchCandles: async () => [], now } });
   await run();
   if (ins.some((v) => v[2] === "Crash Rider" || v[2] === "Flush Rider")) problems.push("retire: the runner logged a Crash Rider or Flush Rider trade after they were retired");
+}
+
+// Breakdown Rider (lib/breakdown.js, v27.6): a short in a crash after a 4 hour candle closes under its 24 bar low. Built by hand; the module, the readiness row and the runner must agree.
+{
+  const BD = await import(new URL("../lib/breakdown.js", import.meta.url));
+  const S = await import(new URL("../lib/signals.js", import.meta.url));
+  const R = await import(new URL("../lib/readiness.js", import.meta.url));
+  const RT = await import(new URL("../lib/trendRunner.js", import.meta.url));
+  const { brandName } = await import(new URL("../lib/brand.js", import.meta.url));
+  const H = 3600e3, B4 = 4 * H, D = 864e5, n4 = 110, s0 = n4 - 2, t0 = Math.floor(Date.UTC(2026, 5, 1) / B4) * B4;
+  if (BD.BD_DROP_PCT !== 12 || BD.BD_LOOK_BARS !== 24 || BD.BD_HIGH_BARS !== 42 || BD.BD_ATR_STOP !== 2 || BD.BD_R_TARGET !== 3 || BD.BD_PAUSE_BARS !== 12) problems.push("breakdown: the study's rules (12% drop, 24 bar low, 42 bar high, 2 ATR stop, 3R target, 12 bar pause) changed without a new study");
+  // 4 hour bars as hourly bars. Bars before the signal bar: open and close 100, range 99 to 101, with a 140 high in the 7 day window (so price is 28% under its 7 day high).
+  const mk = ({ hi = 140, sigLow = 90, sigClose = 92, live = 91.5, drop = null } = {}) => {
+    const h1 = [];
+    for (let k = 0; k < n4 + 0; k++) {
+      let o = 100, c = 100, hh = 101, ll = 99;
+      if (k >= s0 - 41 && k <= s0 - 30) hh = hi;
+      if (k === s0) { c = sigClose; hh = 100.5; ll = sigLow; }
+      if (k === s0 + 1) { o = sigClose; c = live; hh = Math.max(o, c); ll = Math.min(o, c); }
+      const hours = k === s0 + 1 ? 1 : 4;               // the bar after the signal bar is still forming: one hour so far
+      for (let j = 0; j < hours; j++) h1.push({ time: t0 + k * B4 + j * H, open: j === 0 ? o : c, high: j === 1 ? hh : Math.max(j === 0 ? o : c, c), low: j === 2 ? ll : Math.min(j === 0 ? o : c, c), close: j === 3 || hours === 1 ? c : o });
+    }
+    return drop != null ? h1.filter((b) => b.time !== drop) : h1;
+  };
+  const nowT = t0 + (s0 + 1) * B4 + 30 * 60e3, lastDay = Math.floor(nowT / D) * D;
+  const days = (v, len = 260) => Array.from({ length: len }, (_, i) => ({ time: lastDay - (len - i) * D, close: v }));
+  const fires = (h1, dy, now = nowT) => BD.breakdownFires(h1, dy, now);
+  const f1 = fires(mk(), days(150));
+  if (f1.length !== 1) problems.push("breakdown: expected exactly one short, got " + f1.length);
+  else { const f = f1[0], risk = f.stop - f.entry; if (f.barTime !== t0 + s0 * B4 || Math.abs(f.entry - 91.5) > 1e-9 || !(risk > 0) || Math.abs((f.entry - f.target) - 3 * risk) > 1e-9) problems.push("breakdown: wrong plan " + JSON.stringify(f)); }
+  if (fires(mk(), days(150), nowT + 5 * H).length) problems.push("breakdown: a short more than 4 hours after its bar opened must be skipped");
+  if (fires(mk(), days(150), t0 + (s0 + 1) * B4 - 60e3).length) problems.push("breakdown: must not fire before the signal bar closes");
+  if (fires(mk(), days(50)).length) problems.push("breakdown: price above its 50 and 200-day lines must not fire");
+  if (fires(mk({ hi: 101 }), days(150)).length) problems.push("breakdown: a drop under 12% from the 7 day high must not fire");
+  if (fires(mk({ sigLow: 99.2, sigClose: 99.5 }), days(150)).length) problems.push("breakdown: a close above the 24 bar low must not fire");
+  if (fires(mk(), null).length || fires(mk(), days(150, 150)).length) problems.push("breakdown: no daily data, or under 200 days, must fail closed");
+  if (fires(mk({ drop: t0 + s0 * B4 + 2 * H }), days(150)).length) problems.push("breakdown: a missing hourly bar in the signal bar must block it");
+  const st = BD.breakdownState(mk(), days(150), nowT);
+  if (!st || !st.regime || !st.below || !st.broke || Math.abs(st.dropPct - (1 - 92 / 140) * 100) > 1e-9) problems.push("breakdown: state should read crash regime and broke the low: " + JSON.stringify(st));
+  const be = S.ALL_SIGNALS.find((x) => x.name === "Breakdown Rider");
+  if (!be || !be.publicTest || !be.serverOnly || be.ready !== "breakdown" || be.tfs.join() !== "4h" || be.coins.join() !== "BTC" || brandName("Breakdown Rider") !== "Breakdown") problems.push("breakdown: ALL_SIGNALS entry, flags or brand name wrong");
+  if (!S.SERVER_ONLY_SIGNALS.includes("Breakdown Rider") || !S.PUBLIC_TESTING.includes("Breakdown Rider")) problems.push("breakdown: must be server-only and a public test");
+  const row = (x) => R.signalReadiness(be, { candles: [], now: nowT, open: false, extra: { breakdown: x } });
+  const rd = row({ price: 90, a50: 120, a200: 130, hi7: 140, low24: 99, dropPct: 35, below: true, regime: true, broke: true });
+  if (!rd || rd.badge !== "3 of 3 met" || rd.tone !== "go") problems.push("breakdown readiness: all three met should say so: " + JSON.stringify(rd));
+  const rq = row({ price: 100, a50: 90, a200: 80, hi7: 105, low24: 99, dropPct: 4, below: false, regime: false, broke: false });
+  if (!rq || rq.badge !== "Quiet") problems.push("breakdown readiness: nothing met should read Quiet: " + JSON.stringify(rq));
+  if (R.signalReadiness(be, { candles: [], now: nowT, open: false, extra: {} }) !== null) problems.push("breakdown readiness: no data should leave the row out");
+  // through the real runner with a stand-in database: one short with the right numbers, started at the moment it fired; a missing feed logs nothing
+  const ins = [];
+  const sql = async (strs, ...vals) => { if (/INSERT INTO signal_track/.test(strs.join("?"))) { ins.push(vals); return [{ id: 1 }]; } return []; };
+  const fg = async (sec, p) => Array.from({ length: p * 300 }, (_, i) => ({ time: Math.floor(nowT / (sec * 1000)) * sec * 1000 - (p * 300 - 1 - i) * sec * 1000, low: 99.9, high: 100.1, open: 100, close: 100, volumeto: 10 }));
+  const run = (getCrash) => RT.runTrend(sql, null, { now: nowT, forceFull: true, coins: ["BTC"], fetchGran: fg, getDailySMA: async () => 100, crowd: async () => null, getFlow: async () => null, getCrash, resolveIo: { fetchCandles: async () => [], now: nowT } });
+  const r1 = await run(async () => ({ h1: mk(), days: days(150) }));
+  const rows = ins.filter((v) => v[2] === "Breakdown Rider");
+  if (rows.length !== 1 || rows[0][3] !== "bear" || rows[0][1] !== "4h" || Math.abs(rows[0][5] - 91.5) > 1e-9 || !(rows[0][6] > rows[0][5]) || !(rows[0][7] < rows[0][5])) problems.push("breakdown runner: expected exactly one Breakdown Rider short 4h at 91.5: " + JSON.stringify(rows));
+  else { const m = JSON.parse(rows[0][9]); if (m.scanFrom !== nowT || m.maxHoldMs !== BD.BD_MAX_HOLD_MS) problems.push("breakdown runner: the resolver must start when the trade opens and carry the 30 day limit: " + JSON.stringify(m)); }
+  if (r1.byCoin.BTC.byTf["breakdown:4h"]?.opened !== 1 || r1.byCoin.BTC.byTf["breakdown:4h"]?.error) problems.push("breakdown runner: result should count one opened trade: " + JSON.stringify(r1.byCoin.BTC.byTf["breakdown:4h"]));
+  ins.length = 0;
+  await run(async () => null);
+  if (ins.filter((v) => v[2] === "Breakdown Rider").length) problems.push("breakdown runner: a missing feed must not log a trade");
 }
 
 // v25.9: the version shown on the site (lib/version.js) must match the newest entry in memory/version-history.md.
