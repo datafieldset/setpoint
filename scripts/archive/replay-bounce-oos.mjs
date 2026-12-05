@@ -1,5 +1,5 @@
 // Out-of-sample check of the Bounce volatility filter on BTC 1h Aug 2017 to Dec 2019 (the filter was found on 2020 to 2026). Binance mirror.
-const T = await import("../lib/trend.js"), F = await import("../lib/flush.js");
+const T = await import("../../lib/trend.js"), F = await import("../../lib/flush.js");
 const out = []; let t = Date.UTC(2017, 7, 17); const END = Date.UTC(2020, 0, 1);
 while (t < END) { const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&startTime=${t}&limit=1000`); const k = await r.json(); if (!k.length) break; for (const x of k) if (x[0] < END) out.push({ time: x[0], open: +x[1], high: +x[2], low: +x[3], close: +x[4], vol: +x[5] }); t = k[k.length - 1][0] + 36e5; if (k.length < 1000) break; }
 const B = out, pre = T.precompute(B);

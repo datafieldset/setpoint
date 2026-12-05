@@ -1,6 +1,6 @@
 // Exit study (Nov 7). BTC_DIR must hold a merged BTC_5m.json and BTC_1d.json (Jan 2020 to now; merge the two fetch scripts outputs, dedupe by time). Usage: BTC_DIR=<folder> node scripts/replay-exits.mjs
 import fs from "fs";
-const T = await import("../lib/trend.js");
+const T = await import("../../lib/trend.js");
 const D=(process.env.BTC_DIR||".")+"/";
 const c5=JSON.parse(fs.readFileSync(D+"BTC_5m.json")), d1=JSON.parse(fs.readFileSync(D+"BTC_1d.json"));
 const FAR=Date.now()+1e12;

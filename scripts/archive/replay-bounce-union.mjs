@@ -1,5 +1,5 @@
 // Bounce volatility gate, walk-forward on ALL BTC 1h history Aug 2017 to now (Binance mirror). Each test year picks its gate using ONLY earlier years.
-const T = await import("../lib/trend.js"), F = await import("../lib/flush.js");
+const T = await import("../../lib/trend.js"), F = await import("../../lib/flush.js");
 const B = []; let t = Date.UTC(2017, 7, 17);
 while (t < Date.now()) { const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&startTime=${t}&limit=1000`); const k = await r.json(); if (!k.length) break; for (const x of k) B.push({ time: x[0], open: +x[1], high: +x[2], low: +x[3], close: +x[4], vol: +x[5] }); t = k[k.length - 1][0] + 36e5; if (k.length < 1000) break; }
 if (B.length && B[B.length - 1].time + 36e5 > Date.now()) B.pop();

@@ -1,6 +1,6 @@
 // Moving-average bounce / cross study (Nov 7). BTC_DIR = folder with the merged BTC_5m.json.
 import fs from "fs";
-const T = await import("../lib/trend.js");
+const T = await import("../../lib/trend.js");
 const c5=JSON.parse(fs.readFileSync((process.env.BTC_DIR||".")+"/BTC_5m.json"));const FAR=Date.now()+1e12;
 const FEE=0.15,avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:NaN,f=v=>isNaN(v)?"  n/a":((v>=0?"+":"")+v.toFixed(2));
 const eras=[["20-21",2020,2021],["22",2022,2022],["23-24",2023,2024],["25-26",2025,2026]];

@@ -1,6 +1,6 @@
 // Flush study (Nov 8): 1h bar drops 2.5%+ open to low and breaks the 48h low; four ways to trade it. BTC_DIR = merged BTC_5m.json.
 import fs from "fs";
-const T = await import("../lib/trend.js");
+const T = await import("../../lib/trend.js");
 const c5=JSON.parse(fs.readFileSync((process.env.BTC_DIR||".")+"/BTC_5m.json"));const B=T.splitBars(c5,3600,300,Date.now()+1e12).done,pre=T.precompute(B);
 const FEE=0.15,avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:NaN,f=v=>isNaN(v)?"  n/a":((v>=0?"+":"")+v.toFixed(2));
 const eras=[["20-21",2020,2021],["22",2022,2022],["23-24",2023,2024],["25-26",2025,2026]];

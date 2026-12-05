@@ -1,7 +1,7 @@
 // Gated test of the old hidden signals (plan in memory/overhaul-plan.md Nov 22 evening). Needs bg_5m/15m/30m/1h.json (scripts/replay-background.mjs), BTC_5m.json, BTC_1d.json, BTC_15m_tb.json.
 // BG=<folder with BTC_5m.json> BGDIR=<folder with bg_*.json> D1=<BTC_1d.json> TB=<BTC_15m_tb.json> node scripts/replay-gated-old.mjs
 import fs from "fs";
-const T = await import("../lib/trend.js"), FL = await import("../lib/flow.js");
+const T = await import("../../lib/trend.js"), FL = await import("../../lib/flow.js");
 const COST = 0.20, FAR = Date.now() + 1e12, DAY = 864e5, H = 3600e3;
 const c5 = JSON.parse(fs.readFileSync(process.env.BG + "/BTC_5m.json")), d1 = JSON.parse(fs.readFileSync(process.env.D1)), tb = JSON.parse(fs.readFileSync(process.env.TB));
 const h1 = T.splitBars(c5, 3600, 300, FAR).done, hatr = T.precompute(h1).atr, hIdx = new Map(h1.map((b, i) => [b.time, i]));

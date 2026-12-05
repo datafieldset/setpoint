@@ -1,6 +1,6 @@
 // Swing study (Nov 7): scale-out exits, trend filters, volatility squeeze on 1h and 4h Trend Rider entries. BTC_DIR = merged BTC_5m.json and BTC_1d.json.
 import fs from "fs";
-const T = await import("../lib/trend.js");
+const T = await import("../../lib/trend.js");
 const c5=JSON.parse(fs.readFileSync((process.env.BTC_DIR||".")+"/BTC_5m.json")), d1=JSON.parse(fs.readFileSync((process.env.BTC_DIR||".")+"/BTC_1d.json"));
 const FAR=Date.now()+1e12,FEE=0.15;
 const sma200=new Map();{const q=[];let s=0;for(const x of d1){if(q.length===200)s-=q.shift();q.push(x.close);s+=x.close;if(q.length===200)sma200.set(Math.floor(x.time/864e5)+1,s/200)}}

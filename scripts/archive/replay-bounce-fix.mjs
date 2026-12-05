@@ -1,6 +1,6 @@
 // Bounce (Flush Rider) fix study, Nov 22. Plan written to memory/overhaul-plan.md first. BTC_DIR = folder with BTC_5m.json.
 import fs from "fs";
-const T = await import("../lib/trend.js"), F = await import("../lib/flush.js");
+const T = await import("../../lib/trend.js"), F = await import("../../lib/flush.js");
 const c5 = JSON.parse(fs.readFileSync((process.env.BTC_DIR || ".") + "/BTC_5m.json"));
 const B = T.splitBars(c5, 3600, 300, Date.now() + 1e12).done, pre = T.precompute(B);
 const DROP = +(process.env.DROP || 2.5), isFB = (i) => { if (i < 48) return false; const b = B[i]; if (!(b.open > 0) || (b.open - b.low) / b.open < DROP / 100) return false; let lo = Infinity; for (let j = i - 48; j < i; j++) if (B[j].low < lo) lo = B[j].low; return b.low < lo; };

@@ -1,7 +1,7 @@
 // Does a volatility gate help Swing Rider (Trend, 4h)? Live detector (lib/trend.js analyze, 4h config), BTC Aug 2017 to now built from 15m candles.
 // F=<BTC_15m_full.json> node scripts/replay-swing-vol.mjs   Cost 0.20% per trade, stop 2 ATR, target 3R from the live config.
 import fs from "fs";
-const T = await import("../lib/trend.js");
+const T = await import("../../lib/trend.js");
 const rows = JSON.parse(fs.readFileSync(process.env.F)); const FAR = Date.now() + 1e12, COST = 0.2;
 const dm = new Map(); for (const r of rows) { const d = Math.floor(r.time / 864e5); const x = dm.get(d); if (!x) dm.set(d, { time: d * 864e5, close: r.close }); else x.close = r.close; }
 const days = [...dm.entries()].sort((a, b) => a[0] - b[0]); const sma = new Map(); { const q = []; let s = 0; for (const [d, x] of days) { if (q.length === 200) s -= q.shift(); q.push(x.close); s += x.close; if (q.length === 200) sma.set(d + 1, s / 200); } }

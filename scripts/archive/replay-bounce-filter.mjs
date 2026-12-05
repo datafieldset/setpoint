@@ -1,6 +1,6 @@
 // Bounce winner-vs-loser study, Nov 22 (plan in memory/overhaul-plan.md, written first). BTC_DIR = folder with BTC_5m.json and BTC_1d.json.
 import fs from "fs";
-const T = await import("../lib/trend.js"), F = await import("../lib/flush.js");
+const T = await import("../../lib/trend.js"), F = await import("../../lib/flush.js");
 const D = process.env.BTC_DIR || ".";
 const c5 = JSON.parse(fs.readFileSync(D + "/BTC_5m.json")), d1 = JSON.parse(fs.readFileSync(D + "/BTC_1d.json"));
 const B = T.splitBars(c5, 3600, 300, Date.now() + 1e12).done, pre = T.precompute(B);

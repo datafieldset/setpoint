@@ -3,8 +3,8 @@
 // Usage: node scripts/fetch-btc-history.mjs   (writes BTC_5m.json, BTC_1d.json in the current folder)  then  node scripts/replay-background.mjs 15m
 // Writes bg_<tf>.json. Targets are each signal's own (all 2R today), entry at the signal bar close, one open trade per signal+direction, no fees.
 import fs from "fs";
-const S=await import("../lib/signals.js");
-const T=await import("../lib/trend.js");
+const S=await import("../../lib/signals.js");
+const T=await import("../../lib/trend.js");
 const tf=process.argv[2]; const lim=Number(process.argv[3]||0);
 const sec={ "5m":300,"15m":900,"30m":1800,"1h":3600,"4h":14400}[tf];
 const c5=JSON.parse(fs.readFileSync("BTC_5m.json"));

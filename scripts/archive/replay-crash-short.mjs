@@ -3,12 +3,12 @@
 // Regime (finished bars only): price under the last COMPLETED daily 200-day and 50-day averages AND at least X% under its 7 day high.
 // Tries: 33 breakdown short (1h), 34 failed-bounce short (1h), 35 breakdown short (4h). Cost 0.20% per trade. Stop 2 ATR, target k R.
 import fs from "fs";
-const T = await import("../lib/trend.js");
+const T = await import("../../lib/trend.js");
 const DIR = process.env.BTC_DIR || ".";
 const c5 = JSON.parse(fs.readFileSync(DIR + "/BTC_5m.json"));
 const d1 = JSON.parse(fs.readFileSync(DIR + "/BTC_1d.json"));
 const NOW = Date.now() + 1e12;
-const H1 = T.splitBars(c5, +(process.env.SEC||900), 300, NOW).done, H4 = T.splitBars(c5, +(process.env.SEC2||300), 300, NOW).done;
+const H1 = T.splitBars(c5, 3600, 300, NOW).done, H4 = T.splitBars(c5, 14400, 300, NOW).done;
 const COST = 0.20; // percent per trade
 const DAY = 864e5;
 // daily SMAs, keyed by day start; the value for a bar is the one from the day BEFORE the bar's day (completed bars only)
@@ -86,7 +86,7 @@ function report(name, P, sig, k, X) {
   return tr;
 }
 
-const P1 = prep(H1, 7*86400/(+(process.env.SEC||900))), P4 = prep(H4, 7*86400/(+(process.env.SEC2||300)));
+const P1 = prep(H1, 168), P4 = prep(H4, 42);
 console.log("1h bars", H1.length, "4h bars", H4.length, "to", new Date(H1[H1.length - 1].time).toISOString().slice(0, 16), "| cost", COST + "% per trade");
 let regimeBars = {}; for (const X of [8, 10, 12]) { let n = 0; for (let i = 40; i < H1.length; i++) if (regimeAt(P1, i, X)) n++; regimeBars[X] = n; }
 console.log("1h bars in the crash regime:", JSON.stringify(regimeBars), "of", H1.length);

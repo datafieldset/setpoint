@@ -2,7 +2,7 @@
 // (buy at the open of the plan hour, stop 10%, target 20%, 7 day cap, 0.20% cost, one trade at a time). Needs /tmp/h1.json and /tmp/days.json
 // (dumped from the study's data: hourly bars and Coinbase daily closes). Expect about 24 trades, 58% win, +3.7% average (memory/overhaul-plan.md Dec 3).
 import fs from "fs";
-import { crashEvents, avg200wAt, CRASH_WAIT_BARS, CRASH_BAR_MS, CRASH_STOP_PCT, CRASH_TARGET_PCT } from "../lib/crash.js";
+import { crashEvents, avg200wAt, CRASH_WAIT_BARS, CRASH_BAR_MS, CRASH_STOP_PCT, CRASH_TARGET_PCT } from "../../lib/crash.js";
 const h1 = JSON.parse(fs.readFileSync("/tmp/h1.json")).h1, days = JSON.parse(fs.readFileSync("/tmp/days.json"));
 const COST = 0.2, CAP = 168, out = []; let free = -1;
 const ev = crashEvents(h1.filter((b, i) => i < h1.length));

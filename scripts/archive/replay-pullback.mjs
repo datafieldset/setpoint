@@ -1,7 +1,7 @@
 // Pullback-entry replay (Nov 7). Usage: BTC_DIR=<folder with BTC_5m.json and BTC_1d.json> node scripts/replay-pullback.mjs [5m,15m,30m,1h]
 // Baseline enters at the breakout; pullback enters on a limit order X ATR below it, waits M bars. Fees: 0.15% round trip (taker) or maker entry+target.
 import fs from "fs";
-const T = await import("../lib/trend.js");
+const T = await import("../../lib/trend.js");
 const c5=JSON.parse(fs.readFileSync((process.env.BTC_DIR||".")+"/BTC_5m.json")), d1=JSON.parse(fs.readFileSync((process.env.BTC_DIR||".")+"/BTC_1d.json"));
 const FAR=Date.now()+1e12;
 const sma=new Map();{const q=[];let s=0;for(const x of d1){if(q.length===200)s-=q.shift();q.push(x.close);s+=x.close;if(q.length===200)sma.set(Math.floor(x.time/864e5)+1,s/200)}}
