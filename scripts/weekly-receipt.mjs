@@ -14,6 +14,7 @@ import { brandName } from "../lib/brand.js";
 import { CRASH_LABEL, CRASH_FIRE_WINDOW_MS, CRASH_WAIT_BARS, CRASH_BAR_MS, crashEvents, avg200wAt } from "../lib/crash.js";
 import { getCrashData } from "../lib/crashFeed.js";
 
+const CRASH_RETIRED_AT = Date.UTC(2026, 11, 5); // Crash Buy was retired Dec 4 (v27.3); the setup is still logged here as a watch list
 const CRASH_LIVE_FROM = Date.UTC(2026, 11, 3); // Crash Rider shipped in v26.8 on Dec 3; drops before its first buy time were never tradable by it
 const BASE = process.env.SETPOINT_URL || "https://setpointalerts.com", KEY = process.env.SETPOINT_KEY || "verified2026";
 const UA = { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36" }; // the site's bot check blocks bare requests
@@ -45,7 +46,7 @@ for (const s of live) {
   lines.push(`- Call: **${call}**`, "");
 }
 
-// Crash-setup tracker
+// Crash-setup tracker (watch list only since Dec 4)
 const trk = ["", "## Crash setups this window", ""];
 const rows = [];
 if (feed) {
@@ -56,7 +57,7 @@ if (feed) {
     if (bar.time < NOW - 20 * 864e5) continue;
     const gate = a == null ? "200-week unknown" : bar.close < a ? "under the 200-week" : "above the 200-week (not taken by design)";
     const took = mineCrash.find((t) => t.firedAt >= plan && t.firedAt <= plan + CRASH_FIRE_WINDOW_MS + 6 * 3600e3);
-    const status = plan < CRASH_LIVE_FROM ? "before Crash Rider existed" : took ? (took.resolvedAt ? `taken, finished ${f1(took.r)}R` : "taken, still open") : plan > NOW ? "waiting for its buy time" : a != null && bar.close < a ? "NOT taken (check the feed and the scheduler)" : "not taken, above the 200-week";
+    const status = plan < CRASH_LIVE_FROM ? "before Crash Rider existed" : plan >= CRASH_RETIRED_AT ? "watch only (Crash Buy retired Dec 4)" : took ? (took.resolvedAt ? `taken, finished ${f1(took.r)}R` : "taken, still open") : plan > NOW ? "waiting for its buy time" : a != null && bar.close < a ? "NOT taken (check the feed and the scheduler)" : "not taken, above the 200-week";
     rows.push({ bar: bar.time, text: `| ${new Date(bar.time).toISOString().slice(0, 16).replace("T", " ")} | ${f1(e.chg)}% | ${gate} | ${new Date(plan).toISOString().slice(0, 16).replace("T", " ")} | ${status} |` });
   }
   trk.push("| Drop bar (UTC) | 24h change | Where price was | Buy time | What happened |", "|---|---|---|---|---|", ...(rows.length ? rows.map((r) => r.text) : ["| none | | | | |"]));

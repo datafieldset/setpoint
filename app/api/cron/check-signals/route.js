@@ -1,7 +1,7 @@
 // app/api/cron/check-signals/route.js
 //
 // The scheduled scan (GitHub Actions cron, see .github/workflows/check-signals-cron.yml). It runs the live signals
-// (lib/trendRunner.js: Swing Rider, Flush Rider, Flow Rider, Calm Rider), which log trades and send their own pushes, then the
+// (lib/trendRunner.js: Swing Rider, Flow Rider, Calm Rider), which log trades and send their own pushes, then the
 // big-move heads-up. v25.3: the original signals' detection and push loop was removed here (it had been switched off by FOCUS_MODE).
 //
 // Requires ?key=<the shared key>, same protection every other

@@ -205,10 +205,10 @@ for (const [f, t] of src) {
   const S = await import(new URL("../lib/signals.js", import.meta.url));
   const T = await import(new URL("../lib/trend.js", import.meta.url));
   const { brandName } = await import(new URL("../lib/brand.js", import.meta.url));
-  if (brandName("Swing Rider") !== "Trend" || brandName("Flush Rider") !== "Bounce") problems.push("ready: Swing Rider and Flush Rider should show as Trend and Bounce");
+  if (brandName("Swing Rider") !== "Trend") problems.push("ready: Swing Rider should show as Trend");
   const live = S.ALL_SIGNALS.filter((x) => S.isSignalVisible(x.name));
   for (const x of live) if (!x.ready || !R.READY[x.ready]) problems.push(`ready: live signal ${x.name} has no readiness kind (add ready: to its ALL_SIGNALS entry, or a function to READY)`);
-  const swing = S.ALL_SIGNALS.find((x) => x.name === "Swing Rider"), flush = S.ALL_SIGNALS.find((x) => x.name === "Flush Rider");
+  const swing = S.ALL_SIGNALS.find((x) => x.name === "Swing Rider");
   const H4 = 14400e3, H1 = 3600e3;
   // steady climb on 4h: every check met when the 200-day sits 10% under price
   const up = []; for (let i = 0; i < 120; i++) { const p = 100 + i * 0.5; up.push({ time: i * H4, open: p, high: p + 1, low: p - 1, close: p + 0.5 }); }
@@ -222,17 +222,6 @@ for (const [f, t] of src) {
   if (R.signalReadiness(swing, { candles: up, sma: last, now: now4, open: true })?.badge !== "Alert open") problems.push("ready: an open trade should read Alert open");
   if (R.signalReadiness(swing, { candles: up.slice(0, 10), sma: last, now: now4, open: false }) !== null) problems.push("ready: too few candles should return nothing, not a guess");
   if (T.TREND_TFS["4h"].noStretch) problems.push("ready: test assumes the stretch check is on");
-  // flat 1h market at 100: quiet, names the 2-day low (99) and the distance (1.0%)
-  const flat = []; for (let i = 0; i < 100; i++) flat.push({ time: i * H1, open: 100, high: 100.5, low: 99, close: 100 });
-  const q = R.signalReadiness(flush, { candles: flat, now: 100 * H1 + 1000, open: false });
-  if (!q || q.badge !== "Quiet" || !q.lines[0].text.includes("2-day low ($99, 1.0% below price)")) problems.push("ready: a flat market should read Quiet with the 2-day low: " + JSON.stringify(q));
-  // a flush 3 bars ago (open 100, low 96, close 98), price since at 98: the buy is armed just above 96
-  const fl = flat.map((b) => ({ ...b })); fl[96] = { time: 96 * H1, open: 100, high: 100, low: 96, close: 98 }; for (const k of [97, 98, 99]) fl[k] = { time: k * H1, open: 98, high: 98.5, low: 97.6, close: 98 };
-  const ar = R.signalReadiness(flush, { candles: fl, now: 100 * H1 + 1000, open: false });
-  if (!ar || ar.badge !== "Armed" || !ar.lines[0].text.includes("a sharp drop hit $96")) problems.push("ready: a fresh flush that has not been retested should read Armed: " + JSON.stringify(ar));
-  // the same flush, but price already came back to the buy level: no longer armed (it is an open alert by then)
-  const fd = fl.map((b) => ({ ...b })); fd[98] = { ...fd[98], low: 96.05 };
-  if (R.signalReadiness(flush, { candles: fd, now: 100 * H1 + 1000, open: false })?.badge === "Armed") problems.push("ready: a flush that already filled should not read Armed");
 }
 
 // The Market Meter's share image (v24.7): lib/meterCard.js builds every word and number on it from the same code the meter reads.
@@ -291,10 +280,10 @@ for (const [f, t] of src) {
   for (const tf of ["1h", "30m", "15m", "5m", "1m"]) if (!T.TREND_TFS[tf].retired) problems.push(`retire: ${tf} is not retired`);
   if (T.TREND_TFS["4h"].retired) problems.push("retire: the 4 hour chart must not be retired");
   if (RB.REBOUND_TFS.length) problems.push("retire: Rebound Rider still scans a chart");
-  for (const n of ["Trend Rider", "Rebound Rider"]) if (S.ALL_SIGNALS.some((x) => x.name === n) || S.VISIBLE_SIGNALS.includes(n) || S.isSignalVisible(n)) problems.push(`retire: ${n} is still listed or visible`);
-  if (S.RETIRED_SIGNALS.join() !== "Trend Rider,Rebound Rider") problems.push("retire: RETIRED_SIGNALS should list Trend Rider and Rebound Rider");
+  for (const n of ["Trend Rider", "Rebound Rider", "Flush Rider", "Crash Rider"]) if (S.ALL_SIGNALS.some((x) => x.name === n) || S.VISIBLE_SIGNALS.includes(n) || S.isSignalVisible(n)) problems.push(`retire: ${n} is still listed or visible`);
+  if (S.RETIRED_SIGNALS.join() !== "Trend Rider,Rebound Rider,Flush Rider,Crash Rider") problems.push("retire: RETIRED_SIGNALS should list Trend Rider, Rebound Rider, Flush Rider and Crash Rider");
   if (S.RETIRED_SIGNALS.some((n) => S.PUBLIC_TESTING.includes(n))) problems.push("retire: a retired signal is still a public test");
-  if (S.VISIBLE_SIGNALS.join() !== "Swing Rider,Flush Rider,Flow Rider,Calm Rider,Crash Rider") problems.push("retire: VISIBLE_SIGNALS should be Swing Rider, Flush Rider, Flow Rider, Calm Rider and Crash Rider");
+  if (S.VISIBLE_SIGNALS.join() !== "Swing Rider,Flow Rider,Calm Rider") problems.push("retire: VISIBLE_SIGNALS should be Swing Rider, Flow Rider and Calm Rider");
   // hand-built steady climb (every bar up, so RSI and ADX are high). Last finished bar closes near 275.
   const cfg = T.TREND_TFS["4h"];
   const B = []; for (let i = 0; i < 400; i++) { const p = 100 + i * 0.5; B.push({ time: i * cfg.baseSec * 1000, open: p, high: p + 1, low: p - 1, close: p + 0.5, vol: 1 }); }
@@ -517,7 +506,7 @@ for (const [f, t] of src) {
   if (ins.filter((v) => v[2] === "Calm Rider" && v[1] === "30m").length) problems.push("calm runner: a missing 30 minute feed must not log a 30m trade");
 }
 
-// Crash Rider (lib/crash.js, v26.8): a buy 24 hours after a 5% one-day drop, only under the 200-week average. Built by hand; the module, the runner and the Market Meter row must agree.
+// Crash Rider (lib/crash.js, v26.8) was retired Dec 4 (v27.3). The module stays because Flow Rider reads its 200-week average; its rules are still checked here, and the runner must NOT log a Crash Rider or Flush Rider trade even when the exact crash setup is fed in.
 {
   const K = await import(new URL("../lib/crash.js", import.meta.url));
   const S = await import(new URL("../lib/signals.js", import.meta.url));
@@ -554,33 +543,13 @@ for (const [f, t] of src) {
   if (K.avg200wAt(days(200), t0) !== 200 || K.avg200wAt(days(200, 1439), t0) !== null) problems.push("crash: the 200-week average needs exactly 1400 finished daily closes");
   const st = K.crashState(all.slice(0, 460), days(200), nowAt(459));
   if (!st || !st.below || !st.waiting || st.waiting.planTime !== planTime || Math.abs(st.chg24 - -7) > 1e-9) problems.push("crash: state should show the drop waiting for its buy: " + JSON.stringify(st));
-  const ce = S.ALL_SIGNALS.find((x) => x.name === "Crash Rider");
-  if (!ce || !ce.publicTest || !ce.serverOnly || ce.ready !== "crash" || ce.tfs.join() !== K.CRASH_TFS.join() || ce.coins.join() !== "BTC" || brandName("Crash Rider") !== "Crash Buy" || !ce.blurb || !ce.what) problems.push("crash: ALL_SIGNALS entry or brand name is wrong");
-  if (!S.SERVER_ONLY_SIGNALS.includes("Crash Rider") || !S.PUBLIC_TESTING.includes("Crash Rider")) problems.push("crash: must be server-only and a public test");
-  // the Market Meter row
-  const row = (c) => R.signalReadiness(ce, { candles: [], sma: null, now: nowAt(459), open: false, extra: { crash: c } });
-  const calm = row({ chg24: -1, price: 100, avg200w: 80, below: false, waiting: null });
-  if (!calm || calm.badge !== "Quiet" || calm.lines.length !== 2) problems.push("crash readiness: calm market should be Quiet with two checks: " + JSON.stringify(calm));
-  const half = row({ chg24: -6, price: 100, avg200w: 80, below: false, waiting: null });
-  if (!half || half.badge !== "1 of 2 met") problems.push("crash readiness: drop without the 200-week should be 1 of 2 met: " + JSON.stringify(half));
-  const both = row({ chg24: -6, price: 70, avg200w: 80, below: true, waiting: null });
-  if (!both || both.badge !== "Ready") problems.push("crash readiness: both checks should be Ready: " + JSON.stringify(both));
-  const due = row({ chg24: -2, price: 70, avg200w: 80, below: true, waiting: { planTime: nowAt(459) + 5 * H } });
-  if (!due || due.badge !== "Buy is due" || !/5 hours/.test(due.lines.at(-1).text)) problems.push("crash readiness: a waiting drop should say the buy is due in about 5 hours: " + JSON.stringify(due));
-  if (R.signalReadiness(ce, { candles: [], sma: null, now: nowAt(459), open: false, extra: {} }) !== null) problems.push("crash readiness: no data should leave the row out");
   // through the real runner with a stand-in database: one Crash Buy with the right numbers, started at the moment it fired
   const ins = []; const now = nowAt(475);
   const sql = async (strs, ...vals) => { if (/INSERT INTO signal_track/.test(strs.join("?"))) { ins.push(vals); return [{ id: 1 }]; } return []; };
   const fg = async (s, p) => Array.from({ length: p * 300 }, (_, i) => ({ time: Math.floor(now / (s * 1000)) * s * 1000 - (p * 300 - 1 - i) * s * 1000, open: 100, high: 100, low: 100, close: 100, volumeto: 10 }));
   const run = () => RT.runTrend(sql, null, { now, forceFull: true, coins: ["BTC"], fetchGran: fg, getDailySMA: async () => 100, crowd: async () => null, getFlow: async () => null, getCrash: async () => ({ h1: all.slice(0, 476), days: days(200) }), resolveIo: { fetchCandles: async () => [], now } });
-  const r1 = await run();
-  const rows = ins.filter((v) => v[2] === "Crash Rider");
-  if (rows.length !== 1 || rows[0][3] !== "bull" || rows[0][1] !== "4h" || Math.abs(rows[0][5] - 93) > 1e-9 || Math.abs(rows[0][6] - 83.7) > 1e-9 || Math.abs(rows[0][7] - 111.6) > 1e-9 || rows[0][8] !== t0 + dropAt * H) problems.push("crash runner: expected exactly one Crash Rider buy on 4h at 93 (stop 83.7, target 111.6): " + JSON.stringify(rows));
-  else { const m = JSON.parse(rows[0][9]); if (m.scanFrom !== now || m.maxHoldMs !== K.CRASH_MAX_HOLD_MS) problems.push("crash runner: the resolver must start when the trade opens and cap at 7 days"); }
-  if (r1.byCoin.BTC.byTf["crash:4h"]?.opened !== 1 || r1.byCoin.BTC.byTf["crash:4h"]?.error) problems.push("crash runner: result should count one opened trade: " + JSON.stringify(r1.byCoin.BTC.byTf["crash:4h"]));
-  ins.length = 0;
-  await RT.runTrend(sql, null, { now, forceFull: true, coins: ["BTC"], fetchGran: fg, getDailySMA: async () => 100, crowd: async () => null, getFlow: async () => null, getCrash: async () => null, resolveIo: { fetchCandles: async () => [], now } });
-  if (ins.filter((v) => v[2] === "Crash Rider").length) problems.push("crash runner: a missing feed must not log a trade");
+  await run();
+  if (ins.some((v) => v[2] === "Crash Rider" || v[2] === "Flush Rider")) problems.push("retire: the runner logged a Crash Rider or Flush Rider trade after they were retired");
 }
 
 // v25.9: the version shown on the site (lib/version.js) must match the newest entry in memory/version-history.md.
