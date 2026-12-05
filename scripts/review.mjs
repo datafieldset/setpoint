@@ -283,7 +283,7 @@ for (const [f, t] of src) {
   for (const n of ["Trend Rider", "Rebound Rider", "Flush Rider", "Crash Rider"]) if (S.ALL_SIGNALS.some((x) => x.name === n) || S.VISIBLE_SIGNALS.includes(n) || S.isSignalVisible(n)) problems.push(`retire: ${n} is still listed or visible`);
   if (S.RETIRED_SIGNALS.join() !== "Trend Rider,Rebound Rider,Flush Rider,Crash Rider") problems.push("retire: RETIRED_SIGNALS should list Trend Rider, Rebound Rider, Flush Rider and Crash Rider");
   if (S.RETIRED_SIGNALS.some((n) => S.PUBLIC_TESTING.includes(n))) problems.push("retire: a retired signal is still a public test");
-  if (S.VISIBLE_SIGNALS.join() !== "Swing Rider,Flow Rider,Calm Rider,Breakdown Rider") problems.push("retire: VISIBLE_SIGNALS should be Swing Rider, Flow Rider, Calm Rider and Breakdown Rider");
+  if (S.VISIBLE_SIGNALS.join() !== "Swing Rider,Flow Rider,Calm Rider,Breakdown Rider,Washout Rider,Slide Rider,Hush Rider") problems.push("retire: VISIBLE_SIGNALS should be Swing Rider, Flow Rider, Calm Rider, Breakdown Rider, Washout Rider, Slide Rider and Hush Rider");
   // hand-built steady climb (every bar up, so RSI and ADX are high). Last finished bar closes near 275.
   const cfg = T.TREND_TFS["4h"];
   const B = []; for (let i = 0; i < 400; i++) { const p = 100 + i * 0.5; B.push({ time: i * cfg.baseSec * 1000, open: p, high: p + 1, low: p - 1, close: p + 0.5, vol: 1 }); }
@@ -611,6 +611,84 @@ for (const [f, t] of src) {
   ins.length = 0;
   await run(async () => null);
   if (ins.filter((v) => v[2] === "Breakdown Rider").length) problems.push("breakdown runner: a missing feed must not log a trade");
+}
+
+// Washout Rider, Slide Rider and Hush Rider (lib/fast.js, lib/calmRider.js, v27.7): the three fast tests. The modules, readiness rows and runner must agree.
+{
+  const F = await import(new URL("../lib/fast.js", import.meta.url));
+  const S = await import(new URL("../lib/signals.js", import.meta.url));
+  const R = await import(new URL("../lib/readiness.js", import.meta.url));
+  const RT = await import(new URL("../lib/trendRunner.js", import.meta.url));
+  const CR = await import(new URL("../lib/calmRider.js", import.meta.url));
+  const { brandName } = await import(new URL("../lib/brand.js", import.meta.url));
+  const H = 3600e3, M = 900e3, D = 864e5, n = 270, s = n - 2, t0 = Math.floor(Date.UTC(2026, 5, 1) / H) * H;
+  if (F.P.WASH_DROP_PCT !== 8 || F.P.WASH_R_TARGET !== 3 || F.P.SLIDE_DROP_PCT !== 12 || F.P.SLIDE_LOOK_BARS !== 48 || F.P.SLIDE_R_TARGET !== 3 || F.WASH_VOL_MULT !== 1.5) problems.push("fast: the replayed rules (8% drop, 3R washout target, 12% / 48 bar / 3R slide, 1.5x volume) changed without a new replay");
+  const hours = ({ sigLow = 80, sigHigh = 85, sigClose = 84.5, hole = null } = {}) => {
+    const out = [];
+    for (let k = 0; k <= n; k++) {
+      let o = 100, c = 100, h = 101, l = 99;
+      if (k === s - 120) h = 140;
+      if (k === s) { o = 100; c = sigClose; h = sigHigh; l = sigLow; }
+      if (k === s + 1) { o = sigClose; c = sigClose; h = sigClose; l = sigClose; }
+      if (k !== hole) out.push({ time: t0 + k * H, open: o, high: h, low: l, close: c });
+    }
+    return out;
+  };
+  const lastDay = Math.floor((t0 + (s + 1) * H) / D) * D;
+  const dayAt = (len, f) => Array.from({ length: len }, (_, i) => ({ time: lastDay - (len - i) * D, close: f(i, len) }));
+  const crashDays = dayAt(260, (i, len) => (i < len - 60 ? 200 : 100)), flatDays = dayAt(260, () => 50);
+  const end = t0 + (s + 1) * H;
+  const k15 = (vol = 20, green = true) => { const o = []; for (let j = 30; j >= 1; j--) o.push({ time: end - j * M, open: 85, high: 85.2, low: 84.8, close: 85, volumeto: 10 }); o.push({ time: end, open: 84.5, high: 85.6, low: 84.4, close: green ? 85.5 : 84.4, volumeto: vol }); o.push({ time: end + M, open: 85.5, high: 85.6, low: 85.4, close: 85.5, volumeto: 10 }); return o; };
+  const nowW = end + 2 * M + 120e3;
+  // Slide: signal bar s closes under its 48 hour low in a crash; the next hour is open
+  const nowS = end + 30 * 60e3;
+  const sl = F.slideFires(hours(), crashDays, nowS);
+  if (sl.length !== 1 || sl[0].barTime !== t0 + s * H || !(sl[0].stop > sl[0].entry) || Math.abs((sl[0].entry - sl[0].target) - 3 * (sl[0].stop - sl[0].entry)) > 1e-9) problems.push("slide: expected one short with a 3R target: " + JSON.stringify(sl));
+  if (F.slideFires(hours(), crashDays, end + 61 * 60e3).length) problems.push("slide: a short more than an hour late must be skipped");
+  if (F.slideFires(hours(), flatDays, nowS).length) problems.push("slide: price above its 50 and 200-day lines must not fire");
+  if (F.slideFires(hours({ sigClose: 99.5, sigLow: 99.2, sigHigh: 100 }), crashDays, nowS).length) problems.push("slide: a close above the 48 hour low must not fire");
+  if (F.slideFires(hours(), null, nowS).length || F.slideFires(hours({ hole: s - 3 }), crashDays, nowS).length) problems.push("slide: no daily data or a missing hour must fail closed");
+  // Washout: lowest low of 48 hours, closed in the top of its range, then a 15 minute candle up on 2x volume
+  const wf = F.washoutFires(hours(), k15(), crashDays, nowW);
+  if (wf.length !== 1 || Math.abs(wf[0].entry - 85.5) > 1e-9 || !(wf[0].stop < 80) || Math.abs((wf[0].target - wf[0].entry) - 3 * (wf[0].entry - wf[0].stop)) > 1e-9) problems.push("washout: expected one buy at 85.5 with a stop under the low: " + JSON.stringify(wf));
+  if (F.washoutFires(hours(), k15(11), crashDays, nowW).length) problems.push("washout: no burst of buying volume must not fire");
+  if (F.washoutFires(hours(), k15(20, false), crashDays, nowW).length) problems.push("washout: a down candle must not fire");
+  if (F.washoutFires(hours({ sigClose: 80.5 }), k15(), crashDays, nowW).length) problems.push("washout: a candle that closes at its low must not fire");
+  if (F.washoutFires(hours(), k15(), flatDays, nowW).length) problems.push("washout: price above its 200-day line (no death cross) must not fire");
+  if (F.washoutFires(hours(), k15(), crashDays, nowW + 30 * 60e3).length) problems.push("washout: a buy-volume candle more than 20 minutes old must be skipped");
+  if (F.washoutFires(hours(), k15(), null, nowW).length) problems.push("washout: no daily data must fail closed");
+  const fs0 = F.fastState(hours(), crashDays, nowS);
+  if (!fs0 || !fs0.below200 || !fs0.cross || !fs0.newLow || !fs0.brokeLow || !(fs0.closeFrac > 0.6)) problems.push("fast state: should read crash, new low and broke the low: " + JSON.stringify(fs0));
+  for (const [nm, key, brand, tfs] of [["Washout Rider", "washout", "Washout", "15m"], ["Slide Rider", "slide", "Slide", "1h"], ["Hush Rider", "hush", "Hush", "1h"]]) {
+    const e = S.ALL_SIGNALS.find((x) => x.name === nm);
+    if (!e || !e.publicTest || !e.serverOnly || e.ready !== key || e.tfs.join() !== tfs || e.coins.join() !== "BTC" || brandName(nm) !== brand) problems.push(nm + ": ALL_SIGNALS entry, flags or brand name wrong");
+    if (!S.PUBLIC_TESTING.includes(nm) || !S.SERVER_ONLY_SIGNALS.includes(nm)) problems.push(nm + ": must be a server-only public test");
+  }
+  if (CR.CALM_TFS.join() !== "1h,30m") problems.push("hush: CALM_TFS changed");
+  const rowOf = (nm, extra) => R.signalReadiness(S.ALL_SIGNALS.find((x) => x.name === nm), { candles: [], now: nowS, open: false, extra });
+  const wr = rowOf("Washout Rider", { fast: fs0 }), sr = rowOf("Slide Rider", { fast: { ...fs0, dropPct: 41 } });
+  if (!wr || wr.badge !== "4 of 4 met" || wr.tone !== "go") problems.push("washout readiness: " + JSON.stringify(wr));
+  if (!sr || sr.badge !== "3 of 3 met" || sr.tone !== "go") problems.push("slide readiness: " + JSON.stringify(sr));
+  const qr = rowOf("Slide Rider", { fast: { price: 100, dropPct: 2, below200: false, below50: false, cross: false, newLow: false, closeFrac: 0.5, brokeLow: false } });
+  if (!qr || qr.badge !== "Quiet") problems.push("slide readiness: nothing met should read Quiet: " + JSON.stringify(qr));
+  if (rowOf("Washout Rider", {}) !== null) problems.push("washout readiness: no data should leave the row out");
+  // through the runner: one Slide short on 1h and one Washout buy on 15m, each started the right moment and carrying its own hold limit
+  const ins = [];
+  const sql = async (strs, ...vals) => { if (/INSERT INTO signal_track/.test(strs.join("?"))) { ins.push(vals); return [{ id: 1 }]; } return []; };
+  const flat = (sec, p, now) => Array.from({ length: p * 300 }, (_, i) => ({ time: Math.floor(now / (sec * 1000)) * sec * 1000 - (p * 300 - 1 - i) * sec * 1000, low: 99.9, high: 100.1, open: 100, close: 100, volumeto: 10 }));
+  const run = (now, getCrash, k) => RT.runTrend(sql, null, { now, forceFull: true, coins: ["BTC"], fetchGran: async (sec, p) => (sec === 900 && k ? k : flat(sec, p, now)), getDailySMA: async () => 100, crowd: async () => null, getFlow: async () => null, getCrash, resolveIo: { fetchCandles: async () => [], now } });
+  await run(nowS, async () => ({ h1: hours(), days: crashDays }), null);
+  const sr1 = ins.filter((v) => v[2] === "Slide Rider");
+  if (sr1.length !== 1 || sr1[0][3] !== "bear" || sr1[0][1] !== "1h" || !(sr1[0][6] > sr1[0][5])) problems.push("slide runner: expected exactly one Slide Rider short on 1h: " + JSON.stringify(sr1));
+  else { const m = JSON.parse(sr1[0][9]); if (m.scanFrom !== nowS || m.maxHoldMs !== F.SLIDE_MAX_HOLD_MS) problems.push("slide runner: wrong resolver start or hold limit " + JSON.stringify(m)); }
+  ins.length = 0;
+  await run(nowW, async () => ({ h1: hours(), days: crashDays }), k15());
+  const wr1 = ins.filter((v) => v[2] === "Washout Rider");
+  if (wr1.length !== 1 || wr1[0][3] !== "bull" || wr1[0][1] !== "15m" || Math.abs(wr1[0][5] - 85.5) > 1e-9 || !(wr1[0][7] > wr1[0][5])) problems.push("washout runner: expected exactly one Washout Rider buy on 15m at 85.5: " + JSON.stringify(wr1));
+  else { const m = JSON.parse(wr1[0][9]); if (m.scanFrom !== end + M || m.maxHoldMs !== F.WASH_MAX_HOLD_MS) problems.push("washout runner: wrong resolver start or hold limit " + JSON.stringify(m)); }
+  ins.length = 0;
+  await run(nowW, async () => null, k15());
+  if (ins.filter((v) => v[2] === "Washout Rider" || v[2] === "Slide Rider").length) problems.push("fast runner: a missing feed must not log a trade");
 }
 
 // v25.9: the version shown on the site (lib/version.js) must match the newest entry in memory/version-history.md.
