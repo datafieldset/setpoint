@@ -1,12 +1,12 @@
 // End-to-end test of lib/trendRunner.js and the shared resolver with a real Postgres (pglite) and a fake candle feed.
 // Walks time forward in 5-minute steps through recent history, calling runTrend exactly as the cron would.
 import fs from "fs";
-import * as R from "../../lib/trendRunner.js";
-import { idle, exportState, importState } from "../../lib/idleState.js";
+import * as R from "../../../lib/trendRunner.js";
+import { idle, exportState, importState } from "../../../lib/idleState.js";
 process.env.IDLE_STATE_SECRET = process.env.IDLE_STATE_SECRET || "test-secret";
-import { aggregate } from "../../lib/resolve.js";
-import { TF } from "../../lib/timeframes.js";
-import { TREND_ORDER } from "../../lib/trend.js";
+import { aggregate } from "../../../lib/resolve.js";
+import { TF } from "../../../lib/timeframes.js";
+import { TREND_ORDER } from "../../../lib/trend.js";
 
 const load = (f) => JSON.parse(fs.readFileSync(f)).map((r) => ({ time: r[0] * 1000, low: r[1], high: r[2], open: r[3], close: r[4] })).filter((x) => x.close > 0).sort((a, b) => a.time - b.time);
 const data = { 60: load("BTC_1m.json"), 300: load("BTC_5m.json"), 900: load("BTC_15m.json"), 3600: load("BTC_1h.json") };

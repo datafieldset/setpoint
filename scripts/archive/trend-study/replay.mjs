@@ -1,6 +1,6 @@
 // Runs the REAL repo engine (lib/trend.js) over history, one timeframe at a time, with the live exit rules (2 ATR stop, 0.75R target).
 import fs from "fs";
-import * as T from "../../lib/trend.js";
+import * as T from "../../../lib/trend.js";
 const load = (f) => JSON.parse(fs.readFileSync(f)).map((r) => ({ time: r[0] * 1000, low: r[1], high: r[2], open: r[3], close: r[4] })).filter((x) => x.close > 0).sort((a, b) => a.time - b.time);
 const FAR = Date.now() + 1e12;
 const d = load("BTC_1d.json");
