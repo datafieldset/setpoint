@@ -112,6 +112,7 @@ async function computeStats(conn, coins) {
     FROM signal_track
     WHERE outcome IN ('win', 'loss') AND label = ANY(${labels})
       AND (${!coins} OR coin = ANY(${coins || []}))
+      AND COALESCE(meta->>'paused', '') <> 'true'
     ORDER BY resolved_at DESC
   `;
 

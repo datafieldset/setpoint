@@ -48,6 +48,7 @@ export async function GET(req) {
         AND (${before}::bigint IS NULL OR resolved_at < to_timestamp(${before}::double precision / 1000))
         AND (${since}::bigint IS NULL OR resolved_at >= to_timestamp(${since}::double precision / 1000))
         AND (${noFocus} OR ${everything} OR label = ANY(${focusLabels}))
+        AND (${everything} OR COALESCE(meta->>'paused', '') <> 'true')
       ORDER BY resolved_at DESC
       LIMIT ${limit}
     `;

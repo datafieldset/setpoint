@@ -69,14 +69,14 @@ export async function GET(req) {
         sql`
           SELECT coin, tf, label, dir, fired_at, entry, stop, target, regime
           FROM signal_track
-          WHERE outcome = 'open' AND (${noFocus} OR label = ANY(${focusLabels}))
+          WHERE outcome = 'open' AND (${noFocus} OR label = ANY(${focusLabels})) AND COALESCE(meta->>'paused', '') <> 'true'
           ORDER BY fired_at DESC
           LIMIT 100
         `,
         sql`
           SELECT coin, tf, label, dir, fired_at, resolved_at, entry, stop, target, exit_price, r, outcome, regime
           FROM signal_track
-          WHERE outcome IN ('win', 'loss') AND (${noFocus} OR label = ANY(${focusLabels}))
+          WHERE outcome IN ('win', 'loss') AND (${noFocus} OR label = ANY(${focusLabels})) AND COALESCE(meta->>'paused', '') <> 'true'
           ORDER BY resolved_at DESC
           LIMIT 30
         `,

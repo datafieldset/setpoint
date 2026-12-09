@@ -96,6 +96,7 @@ async function fetchSignalBiasFromDB() {
       FROM signal_track
       WHERE outcome IN ('win', 'loss')
         AND NOT (label = ANY(${[...PUBLIC_TESTING, ...RETIRED_SIGNALS]}))
+        AND COALESCE(meta->>'paused', '') <> 'true'
       ORDER BY resolved_at DESC
       LIMIT 400
     `;

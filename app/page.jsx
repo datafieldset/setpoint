@@ -561,7 +561,7 @@ function Guide({ onBack, account, liveGate, regimeGate, readyRows = [] }) {
         {publicTests.length > 0 && (
           <>
             <h3 className="guide-sub">In public testing</h3>
-            <p className="guide-lede">{FOCUS_MODE ? `Setpoint is being rebuilt one signal at a time, so ${publicTests.length === 1 ? "this is the only signal" : `these ${publicTests.length} are the only signals`} live right now. ` : ""}A public test is shown to everyone with its real record while it proves itself. It carries a "testing" tag, not a verified badge, until its live results clear the same bar as everything else.</p>
+            <p className="guide-lede">{FOCUS_MODE ? `Setpoint is being rebuilt one signal at a time, so ${publicTests.length === 1 ? "this is the only signal" : `these ${publicTests.length} are the only signals`} live right now. ` : ""}A public test is shown to everyone with its real record while it proves itself. It carries a "testing" tag, not a verified badge, until its live results clear the same bar as everything else. A test also pauses itself: if its last 10 finished trades average a loss, it keeps trading on paper only, sends no alerts and its new trades are hidden, and it comes back on its own when its last 10 paper trades turn positive.</p>
             {publicTests.map((x) => (
               <div className="guide-card" key={x.name}>
                 <div className="guide-card-top"><span className="guide-card-name">{brandName(x.name)}</span></div>

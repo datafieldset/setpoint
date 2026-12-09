@@ -689,6 +689,34 @@ for (const [f, t] of src) {
   ins.length = 0;
   await run(nowW, async () => null, k15());
   if (ins.filter((v) => v[2] === "Washout Rider" || v[2] === "Slide Rider").length) problems.push("fast runner: a missing feed must not log a trade");
+  // v27.8 pause rule (lib/pause.js): unit rules, then through the runner
+  {
+    const PZ = await import(new URL("../lib/pause.js", import.meta.url));
+    if (PZ.PAUSE_WINDOW !== 10 || PZ.PAUSE_BELOW_R !== -0.1 || PZ.RESUME_ABOVE_R !== 0) problems.push("pause: the rule's numbers (10 trades, pause under -0.10R, resume over 0R) changed");
+    const L = (n) => Array.from({ length: n }, () => ({ outcome: "loss" })), W = (n) => Array.from({ length: n }, () => ({ outcome: "win" }));
+    if (PZ.pauseDecision(L(9), false).paused) problems.push("pause: fewer than 10 finished trades must never pause");
+    if (!PZ.pauseDecision(L(10), false).paused) problems.push("pause: ten losses should pause");
+    if (PZ.pauseDecision([...W(3), ...L(7)], false).paused) problems.push("pause: 3 wins 7 losses averages 6-7=-1R/10=-0.1R exactly and must not pause (needs under -0.10R)");
+    if (!PZ.pauseDecision([...W(2), ...L(8)], false).paused) problems.push("pause: 2 wins 8 losses (-0.2R) should pause");
+    if (!PZ.pauseDecision([...W(3), ...L(7)], true).paused) problems.push("pause: a paused signal at -0.10R must stay paused (it needs to be above 0R)");
+    if (PZ.pauseDecision([...W(4), ...L(6)], true).paused) problems.push("pause: a paused signal back above 0R (4 wins 6 losses = +0.2R) should resume");
+    const pl = PZ.pausedLabels([...L(10).map((x) => ({ ...x, label: "Slide Rider" })), ...W(10).map((x) => ({ ...x, label: "Hush Rider" }))], [{ label: "Slide Rider", paused: null }, { label: "Hush Rider", paused: "true" }]);
+    if (pl.paused.join() !== "Slide Rider" || pl.changes.length !== 2) problems.push("pause: expected only Slide Rider paused with two changes: " + JSON.stringify(pl));
+    const log = [];
+    const sqlP = async (strs, ...vals) => { const q = strs.join("?"); if (/INSERT INTO signal_track/.test(q)) { log.push(["insert", vals[2]]); return [{ id: 1 }]; } if (/row_number/.test(q)) return L(10).map((x) => ({ ...x, label: "Slide Rider", r: null })); if (/DISTINCT ON/.test(q)) return []; if (/UPDATE signal_track SET meta/.test(q)) { log.push(["pause-update", vals[0]]); return []; } return []; };
+    const rp = await RT.runTrend(sqlP, null, { now: nowS, forceFull: true, coins: ["BTC"], fetchGran: async (sec, p) => flat(sec, p, nowS), getDailySMA: async () => 100, crowd: async () => null, getFlow: async () => null, getCrash: async () => ({ h1: hours(), days: crashDays }), resolveIo: { fetchCandles: async () => [], now: nowS } });
+    if (!log.some((x) => x[0] === "insert" && x[1] === "Slide Rider")) problems.push("pause: a paused signal must still log its trade (paper)");
+    const up = log.find((x) => x[0] === "pause-update");
+    if (!up || up[1].join() !== "Slide Rider" || rp.paused.join() !== "Slide Rider") problems.push("pause: the new Slide Rider trade must be marked paused " + JSON.stringify({ log, paused: rp.paused }));
+    // alerts: a paused signal sends none, an active one does (same fixture, only the record differs)
+    const sent = [], wp = { sendNotification: async (_s, payload) => { sent.push(JSON.parse(payload).title); } };
+    const mkSql = (paused) => async (strs, ...vals) => { const q = strs.join("?"); if (/INSERT INTO signal_track/.test(q)) return [{ id: 1 }]; if (/push_subscriptions/.test(q)) return [{ endpoint: "e", subscription: {}, watchlist: null }]; if (/row_number/.test(q)) return paused ? L(10).map((x) => ({ ...x, label: "Slide Rider", r: null })) : W(10).map((x) => ({ ...x, label: "Slide Rider", r: null })); return []; };
+    for (const paused of [true, false]) { sent.length = 0; await RT.runTrend(mkSql(paused), wp, { now: nowS, forceFull: true, coins: ["BTC"], fetchGran: async (sec, p) => flat(sec, p, nowS), getDailySMA: async () => 100, crowd: async () => null, getFlow: async () => null, getCrash: async () => ({ h1: hours(), days: crashDays }), resolveIo: { fetchCandles: async () => [], now: nowS } });
+      const slide = sent.filter((t) => t === "Sell Slide");
+      if (paused && slide.length) problems.push("pause: a paused signal must not send an alert: " + JSON.stringify(sent));
+      if (!paused && slide.length !== 1) problems.push("pause: an active signal must still send its alert: " + JSON.stringify(sent));
+      if (paused && !sent.includes("Slide paused")) problems.push("pause: the admin should be told a signal paused: " + JSON.stringify(sent)); }
+  }
 }
 
 // v25.9: the version shown on the site (lib/version.js) must match the newest entry in memory/version-history.md.
