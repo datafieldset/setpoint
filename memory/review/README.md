@@ -14,7 +14,7 @@ plainly instead of hoping.
 ## The process (run it on every piece of work, not just big ones)
 1. **State the claim.** Before sending, list what the reply asserts: "X is fixed", "the rate is Y%", "it's live". Each one needs proof.
 2. **Run the automated check.** `node scripts/review.mjs` from the repo root. It catches syntax errors, broken imports, JSX parse errors and known drift traps. Fix everything it reports. Do not send with failures.
-3. **Prove it live (after a push).** `node scripts/verify-live.mjs`. Site up, stats API healthy, deploy matches the commit. Wait for the deploy; do not report "live" from a push alone.
+3. **Prove it live (after a push).** `node scripts/verify-live.mjs`. Site up, Meter data healthy, deploy matches the commit. Wait for the deploy; do not report "live" from a push alone.
 4. **Prove the numbers.** Any figure given to Na is recomputed from the raw source in the same turn (query, replay, arithmetic run in code), not remembered or estimated. If a figure came from an earlier turn, re-check it or say it's old.
 5. **Challenge it.** Ask: what would Na notice that I haven't? Look at the real output, not just that it ran: the actual cards, the actual page, the actual alert text. Think about the empty case, the extreme case, the case that bit us before (see lessons-learned.md).
 6. **Use a second pair of eyes for high-stakes work.** Changes to signal ratings, verification rules, money, push alerts or anything customers see: have a separate agent re-check it without having seen the work being produced (the Agent tool), then fix what it finds.

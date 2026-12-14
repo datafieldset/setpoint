@@ -25,27 +25,26 @@ for (let i = 0; i < 30; i++) {
 }
 if (deployed !== sha) bad.push(`deploy not live yet: site is on ${String(deployed).slice(0, 7)}, expected ${sha.slice(0, 7)}`);
 
-// 2. homepage and watch page
-for (const p of ["/", "/watch"]) {
+// 2. homepage (signed out it sends people to /watch), watch page, sign in page
+for (const p of ["/", "/watch", "/?signin=1"]) {
   try { const r = await fetch(BASE + p); if (r.status !== 200) bad.push(`${p} returned ${r.status}`); } catch (e) { bad.push(`${p} unreachable: ${e.message}`); }
 }
 
-// 3. public stats healthy and sane
+// 3. the Meter's data route answers with candles, the 200 day lines and the mood
 try {
-  const { status, body } = await getJson("/api/public-stats");
-  if (status !== 200 || !body) bad.push(`public-stats status ${status}`);
+  const { status, body } = await getJson("/api/market?symbols=BTC&tf=5m");
+  const cs = (body?.coins || []).find((c) => c.sym === "BTC")?.candles || [];
+  if (status !== 200 || !body) bad.push(`/api/market status ${status}`);
   else {
-    if (body.error) bad.push(`public-stats error: ${body.error}`);
-    if (typeof body.verifiedTotal !== "number") bad.push("public-stats missing verifiedTotal");
-    if (body.verifiedTotal > 0 && body.avgR == null) bad.push("public-stats missing avgR");
+    if (cs.length < 60) bad.push(`/api/market returned only ${cs.length} five minute candles`);
+    if (!body.weekly200) bad.push("/api/market has no weekly200 (the Price vs averages card needs it)");
   }
-} catch (e) { bad.push(`public-stats unreachable: ${e.message}`); }
+} catch (e) { bad.push(`/api/market unreachable: ${e.message}`); }
 
-// 4. the track route must reject a fake trade
-try {
-  const r = await fetch(BASE + "/api/track", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ coin: "BTC", tf: "1h", label: "Reversal watch", dir: "bull", entry: 1, stop: 0.5, target: 2 }) });
-  if (r.status !== 400) bad.push(`/api/track accepted a fake trade (status ${r.status})`);
-} catch (e) { bad.push(`/api/track unreachable: ${e.message}`); }
+// 4. the old signal routes are gone for good
+for (const p of ["/api/public-stats", "/api/open-positions", "/api/ready-state"]) {
+  try { const r = await fetch(BASE + p); if (r.status !== 404) bad.push(`${p} should be gone but returned ${r.status}`); } catch (e) { bad.push(`${p} check failed: ${e.message}`); }
+}
 
 // 5. the Market Meter sentence must agree with the real candles the page uses (added Nov 6 after "flat this week" with the week at -1.7%)
 let meterNote = "meter not checked";
@@ -67,13 +66,5 @@ try {
   }
 } catch (e) { bad.push(`meter check failed: ${e.message}`); }
 
-// 6. the old hidden signals must never show up on a customer surface (v22.2, kept after the quiet logging was removed in v25.3)
-try {
-  const names = ["Momentum", "Reversal watch", "Grind Down"];
-  const pub = await getJson("/api/public-stats?coins=BTC");
-  const txt = JSON.stringify(pub.body?.live || {});
-  for (const n of names) if (txt.includes(`"${n}"`)) bad.push(`quiet signal "${n}" is visible in public stats`);
-} catch (e) { bad.push(`quiet-signal visibility check failed: ${e.message}`); }
-
 if (bad.length) { console.error("LIVE CHECK FAILED\n" + bad.map((b) => " - " + b).join("\n")); process.exit(1); }
-console.log(`live ok: deploy ${sha.slice(0, 7)} serving, homepage + watch up, stats healthy, fake trade rejected.\n${meterNote}`);
+console.log(`live ok: deploy ${sha.slice(0, 7)} serving, homepage + watch up, meter data healthy, signal routes gone.\n${meterNote}`);

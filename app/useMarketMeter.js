@@ -2,13 +2,12 @@
 // app/useMarketMeter.js
 //
 // v25.7: everything the public /watch Market Meter page shows about Bitcoin right now, loaded with the same helpers the dashboard uses
-// (marketRegime, meterMovesFrom + buildMeterMoves, fetchBtcReady). No account needed: /api/market and /api/news are public.
+// (marketRegime, meterMovesFrom + buildMeterMoves). No account needed: /api/market and /api/news are public.
 //   5 minute candles (every minute): the short-term read, the 15 minute move, the live price, the three lines and Mood.
-//   1 hour candles + news (every 5 minutes): the 1h / 1d / 1w moves, the "how close is an alert" data, and Heavy volume.
+//   1 hour candles + news (every 5 minutes): the 1h / 1d / 1w moves and Heavy volume.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { marketRegime } from "../lib/signals.js";
+import { marketRegime } from "../lib/regime.js";
 import { meterMovesFrom, buildMeterMoves } from "../lib/meter.js";
-import { fetchBtcReady } from "./fetchBtcReady.js";
 import { useVisibleInterval } from "./useVisibleInterval.js";
 
 export function useMarketMeter() {
@@ -18,7 +17,6 @@ export function useMarketMeter() {
   const [weekly200, setWeekly200] = useState(null);
   const [fng, setFng] = useState(null);
   const [btcMoves, setBtcMoves] = useState(null);
-  const [ready, setReady] = useState(null);
   const [netFlow, setNetFlow] = useState(null);
   const [failed, setFailed] = useState(false);
   const slowAt = useRef(0);
@@ -47,7 +45,6 @@ export function useMarketMeter() {
         const cs = ((j1.coins || []).find((c) => c.sym === "BTC") || {}).candles || [];
         const mv = meterMovesFrom(cs);
         if (mv) { setBtcMoves(mv); slowAt.current = Date.now(); } // only a success holds off the next try, so a failed first load retries in a minute
-        setReady(await fetchBtcReady(cs, j1.trendSma));
       }
     } catch { /* the meter shows what it has */ }
     try {
@@ -60,5 +57,5 @@ export function useMarketMeter() {
   useVisibleInterval(load, 60000);
 
   const moves = buildMeterMoves(btcMoves, price, weekly200, m15);
-  return { meter: regime, moves, price, weekly200, fng, netFlow, ready, failed, loaded: !!(regime && moves) };
+  return { meter: regime, moves, price, weekly200, fng, netFlow, failed, loaded: !!(regime && moves) };
 }
