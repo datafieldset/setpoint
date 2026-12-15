@@ -16,8 +16,8 @@ export function LockIcon({ size = 12 }) {
 }
 
 // The body of the Market Meter card: headline, gauge, read line, the 15m / 1h / 1d / 1w moves, and the Mood + Heavy volume row.
-// `meter` is the 5 minute read from marketRegime(), `moves` is buildMeterMoves(). With `locked` the Mood + Heavy volume row is blurred
-// behind a "Free account unlocks these" pill (it calls `onLocked` when pressed).
+// `meter` is the 5 minute read from marketRegime(), `moves` is buildMeterMoves(). With `locked` the four moves and the Mood + Heavy volume row are blurred
+// behind one "Free account unlocks these" pill (it calls `onLocked` when pressed).
 export function MeterCore({ meter, moves, fng, netFlow, locked = false, onLocked }) {
   const stage = meterStageLine(meter, moves);
   const fresh = meterFreshLine(moves);
@@ -30,32 +30,34 @@ export function MeterCore({ meter, moves, fng, netFlow, locked = false, onLocked
         <div className="mm-gauge-ends"><span>Falling</span><span>Flat</span><span>Rising</span></div>
       </div>
       {stage && <div className={`mm-stage ${meter.phase === "ending" ? "ending" : ""}`}>{stage}</div>}
-      {moves && (
-        <div className="mm-moves">
-          {[["15m", moves.m15], ["1h", moves.h1], ["1d", moves.h24], ["1w", moves.w1]].filter(([, v]) => v != null).map(([k, v]) => (
-            <div key={k} className="mm-move"><span className="mm-move-k">{k}</span><span className={`mm-move-v mono ${v >= 0 ? "up" : "down"}`}>{v >= 0 ? "+" : ""}{v.toFixed(1)}%</span></div>
-          ))}
-        </div>
-      )}
-      {(fng || netFlow) && (
-        <div className={`mm-ctx ${locked ? "locked" : ""}`}>
-          <div className="mm-ctx-cells" aria-hidden={locked || undefined}>
-            {fng && (
-              <div className="mm-ctx-i"><span className="mm-ctx-k">Mood</span><span className="mm-ctx-v"><span className="mono" style={{ color: fngColor(fng.value) }}>{fng.value}</span> {fng.label}</span></div>
-            )}
-            {netFlow && (
-              <div className="mm-ctx-i"><span className="mm-ctx-k">Heavy volume 5h</span>
-                {netFlow.txCount > 0 && netFlow.net !== 0
-                  ? <span className={`mm-ctx-v ${netFlow.net > 0 ? "sell" : "buy"}`}>{netFlow.net > 0 ? "Net selling" : "Net buying"} <span className="mono">{fmtVol(Math.abs(netFlow.net))}</span></span>
-                  : <span className="mm-ctx-v quiet">{netFlow.txCount > 0 ? "Even" : "None right now"}</span>}
-              </div>
-            )}
+      <div className={`mm-lockzone ${locked ? "locked" : ""}`}>
+        {moves && (
+          <div className="mm-moves" aria-hidden={locked || undefined}>
+            {[["15m", moves.m15], ["1h", moves.h1], ["1d", moves.h24], ["1w", moves.w1]].filter(([, v]) => v != null).map(([k, v]) => (
+              <div key={k} className="mm-move"><span className="mm-move-k">{k}</span><span className={`mm-move-v mono ${v >= 0 ? "up" : "down"}`}>{v >= 0 ? "+" : ""}{v.toFixed(1)}%</span></div>
+            ))}
           </div>
-          {locked && (
-            <button type="button" className="mm-lock-pill" onClick={() => onLocked && onLocked()}><LockIcon size={14} /> Free account unlocks these</button>
-          )}
-        </div>
-      )}
+        )}
+        {(fng || netFlow) && (
+          <div className="mm-ctx">
+            <div className="mm-ctx-cells" aria-hidden={locked || undefined}>
+              {fng && (
+                <div className="mm-ctx-i"><span className="mm-ctx-k">Mood</span><span className="mm-ctx-v"><span className="mono" style={{ color: fngColor(fng.value) }}>{fng.value}</span> {fng.label}</span></div>
+              )}
+              {netFlow && (
+                <div className="mm-ctx-i"><span className="mm-ctx-k">Heavy volume 5h</span>
+                  {netFlow.txCount > 0 && netFlow.net !== 0
+                    ? <span className={`mm-ctx-v ${netFlow.net > 0 ? "sell" : "buy"}`}>{netFlow.net > 0 ? "Net selling" : "Net buying"} <span className="mono">{fmtVol(Math.abs(netFlow.net))}</span></span>
+                    : <span className="mm-ctx-v quiet">{netFlow.txCount > 0 ? "Even" : "None right now"}</span>}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        {locked && (
+          <button type="button" className="mm-lock-pill" onClick={() => onLocked && onLocked()}><LockIcon size={14} /> Free account unlocks these</button>
+        )}
+      </div>
     </>
   );
 }
@@ -162,10 +164,10 @@ function PriceVs50Chart({ series, price, field = "sma50", lineColor = LINE_TINT[
 // v19.50 (Na, Oct 29): the three Bitcoin average panels (200-week, 50/200-day, price vs 50-day) were a lot of scrolling.
 // One card now: a price ladder showing where Bitcoin sits against each line, the exact close needed to break the 50-day,
 // and tabs that show one chart at a time (50-day first, since that's the one in play).
-// v25.7: `locked` (public /watch page, signed-out visitors) leaves the 200-week chart open and shows the other three tabs with a lock;
+// `locked` (public /watch page, signed-out visitors) keeps the "Price vs averages" ladder open and shows all four chart tabs with a lock, no chart;
 // pressing a locked tab calls `onLocked` (the page scrolls to its sign-up card).
 export function LongTermLines({ weekly200, price: livePrice, locked = false, onLocked }) {
-  const [tab, setTab] = useState(locked ? "w200" : "d50");
+  const [tab, setTab] = useState("d50");
   const [about, setAbout] = useState(false);
   if (!weekly200) return null;
   const line50 = weekly200.daily50, line200 = weekly200.daily200, lineW = weekly200.sma;
@@ -200,8 +202,8 @@ export function LongTermLines({ weekly200, price: livePrice, locked = false, onL
     w200: lineW != null ? <>White line is Bitcoin's weekly close over the last 75 weeks, the dashed line is the 200-week average (${fmtPrice(lineW)}), {Math.abs(((price - lineW) / lineW) * 100).toFixed(1)}% {price >= lineW ? "below" : "above"} price. Green fill: price above the line. Red: below.</> : null,
   };
   const tabs = [["d50", "50‑day", weekly200.dailyPrice?.length > 1], ["d200", "200‑day", weekly200.dailyPrice200?.length > 1 && line200 != null], ["w200", "200‑week", weekly200.priceSeries?.length > 1 && lineW != null], ["cross", line200 != null && line50 < line200 ? "Death cross" : "Golden cross", weekly200.dailySeries?.length > 1 && line200 != null]].filter((t) => t[2]);
-  const isOpen = (k) => !locked || k === "w200";
-  const active = tabs.some((t) => t[0] === tab && isOpen(t[0])) ? tab : (tabs.find((t) => isOpen(t[0])) || tabs[0])?.[0];
+  const isOpen = () => !locked;
+  const active = locked ? null : (tabs.some((t) => t[0] === tab) ? tab : tabs[0]?.[0]);
   const golden = line200 != null && line50 >= line200;
 
   return (
@@ -231,7 +233,7 @@ export function LongTermLines({ weekly200, price: livePrice, locked = false, onL
       {active === "cross" && <CrossoverChart series={weekly200.dailySeries} />}
       {active === "d200" && <PriceVs50Chart series={weekly200.dailyPrice200} price={livePrice} field="sma200" lineColor={LINE_TINT["200-day"]} />}
       {active === "w200" && <PriceVsMaChart series={weekly200.priceSeries} maValue={lineW} price={livePrice} lineColor={f.key === "200-week" ? toneVar : "var(--muted)"} />}
-      <div className={`lt-legend${active === "cross" ? " cross-note" : ""}`}>{legends[active]}{locked ? " The other three charts unlock with a free account." : ""}</div>
+      {active && <div className={`lt-legend${active === "cross" ? " cross-note" : ""}`}>{legends[active]}</div>}
       <div className="w200-note">
         Context, not a trading signal.{" "}
         <button className="lt-about" onClick={() => setAbout((v) => !v)} aria-expanded={about}>{about ? "Hide" : "About these lines"}</button>

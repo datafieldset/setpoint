@@ -128,9 +128,8 @@ export const METER_CSS = `
 
 // Locked (signed-out) look, only used by the public /watch page.
 export const METER_LOCK_CSS = `
-.mm-ctx.locked{position:relative}
-.mm-ctx.locked .mm-ctx-cells{display:contents}
-.mm-ctx.locked .mm-ctx-i{filter:blur(6px);user-select:none;pointer-events:none}
+.mm-lockzone.locked{position:relative}
+.mm-lockzone.locked .mm-move,.mm-lockzone.locked .mm-ctx-i{filter:blur(6px);user-select:none;pointer-events:none}
 .mm-lock-pill{position:absolute;left:0;right:0;top:0;bottom:0;margin:auto;width:max-content;max-width:100%;height:36px;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--green);border-radius:999px;padding:0 14px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer}
 .lt-tab.locked{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--dim)}
 `;

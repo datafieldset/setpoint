@@ -73,6 +73,7 @@ export default function MarketMeterPage({ embedded = false, onBack }) {
           <section className="wm-unlock" id="unlock">
             <h2>Unlock the Meter. Free.</h2>
             <ul>
+              <li><Tick />The four moves: 15m, 1h, 1d, 1w</li>
               <li><Tick />Mood and heavy volume, in full</li>
               <li><Tick />All four price-vs-averages charts</li>
             </ul>
