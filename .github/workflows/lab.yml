@@ -1,0 +1,19 @@
+# The Lab's hourly pass. Calls /api/lab/run on the live site with the shared secret. One tiny request an hour, so the Lab database
+# wakes about 24 times a day and sleeps in between (Neon compute is the thing we have run out of before).
+name: lab
+on:
+  schedule:
+    - cron: "3 * * * *"
+  workflow_dispatch: {}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run one Lab pass
+        env:
+          LAB_SECRET: ${{ secrets.LAB_SECRET }}
+        run: |
+          set -e
+          code=$(curl -s -o out.json -w "%{http_code}" -m 90 -X POST -H "x-lab-secret: $LAB_SECRET" https://setpointalerts.com/api/lab/run)
+          cat out.json; echo
+          test "$code" = "200"
