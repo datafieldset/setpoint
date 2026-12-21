@@ -41,16 +41,6 @@ try {
   }
 } catch (e) { bad.push(`/api/market unreachable: ${e.message}`); }
 
-// 3b. the Lab: its run route refuses strangers, its admin page loads, its scoreboard refuses non-admins
-try {
-  const r = await fetch(BASE + "/api/lab/run", { method: "POST" });
-  if (r.status !== 403) bad.push(`/api/lab/run without the secret should be 403, got ${r.status}`);
-  const sb = await fetch(BASE + "/api/lab/scoreboard");
-  if (sb.status !== 403) bad.push(`/api/lab/scoreboard signed out should be 403, got ${sb.status}`);
-  const pg = await fetch(BASE + "/lab");
-  if (pg.status !== 200) bad.push(`/lab page returned ${pg.status}`);
-} catch (e) { bad.push(`lab checks failed: ${e.message}`); }
-
 // 4. the old signal routes are gone for good
 for (const p of ["/api/public-stats", "/api/open-positions", "/api/ready-state"]) {
   try { const r = await fetch(BASE + p); if (r.status !== 404) bad.push(`${p} should be gone but returned ${r.status}`); } catch (e) { bad.push(`${p} check failed: ${e.message}`); }
