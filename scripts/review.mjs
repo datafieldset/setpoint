@@ -240,6 +240,66 @@ for (const [f, t] of src) {
   if (buildMeterCard({ candles1h: fall, candles5m: null, weekly: null, fng: null }) !== null) bad("missing averages should return nothing, not a guess");
 }
 
+// The Lab: trade math, judging, the roster, and a full hourly pass on made-up candles (no database, no network).
+{
+  const { openTrade, resolveTrade, resultR, judge, COST_PER_SIDE, GRADUATE_AFTER } = await import("../lib/lab/engine.js");
+  const { STRATEGIES } = await import("../lib/lab/strategies.js");
+  const { labPass, emptyData } = await import("../lib/lab/pass.js");
+  const { scoreboard } = await import("../lib/lab/scoreboard.js");
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  const long = { dir: "long", entry: 100, stop: 98, target: 104, maxBars: 5 };
+  const short = { dir: "short", entry: 100, stop: 102, target: 96, maxBars: 5 };
+  const c = (time, low, high, close) => ({ time, open: close, low, high, close, volumeto: 1 });
+  // 1R = 2. A win to 104 = +2R gross, minus costs 0.001*(100+104)/2 = 0.102R.
+  if (!near(resultR(long, 104), 2 - COST_PER_SIDE * 204 / 2)) problems.push("lab: long win R is wrong");
+  if (!near(resultR(short, 96), 2 - COST_PER_SIDE * 196 / 2)) problems.push("lab: short win R is wrong");
+  if (!near(resultR(long, 98), -1 - COST_PER_SIDE * 198 / 2)) problems.push("lab: long stop R is wrong");
+  // stop and target in the same bar counts the stop; target alone wins; nothing hit for maxBars expires at the close
+  if (resolveTrade(long, [c(1, 97, 105, 100)])?.status !== "lost") problems.push("lab: a bar touching both must count the stop");
+  if (resolveTrade(long, [c(1, 99, 104.5, 104)])?.status !== "won") problems.push("lab: target alone must win");
+  if (resolveTrade(short, [c(1, 95, 101, 97)])?.status !== "won") problems.push("lab: short target must win");
+  if (resolveTrade(long, [c(1, 99, 101, 100), c(2, 99, 101, 100)]) !== null) problems.push("lab: an unfinished trade must stay open");
+  const five = [1, 2, 3, 4, 5].map((i) => c(i, 99, 101, 100.5));
+  if (resolveTrade(long, five)?.status !== "expired") problems.push("lab: time stop must close at maxBars");
+  // judging
+  const mk = (n, r) => Array.from({ length: n }, () => ({ r }));
+  if (judge(mk(GRADUATE_AFTER - 1, 1)).state !== "testing") problems.push("lab: under 30 trades must stay testing");
+  if (judge(mk(GRADUATE_AFTER, 0.2)).state !== "graduated") problems.push("lab: 30 trades and a positive average must graduate");
+  if (judge(mk(GRADUATE_AFTER, -0.2)).state !== "failed") problems.push("lab: 30 trades and a negative average must fail");
+  if (judge([...mk(30, 0.5), ...mk(10, -0.5)]).state !== "paused") problems.push("lab: a graduate with a bad newest 10 must pause");
+  // roster sanity: unique ids, a real timeframe, and no rule fires on a flat, empty market
+  const ids = new Set(STRATEGIES.map((x) => x.id));
+  if (ids.size !== STRATEGIES.length) problems.push("lab: duplicate strategy id");
+  const flat = Array.from({ length: 300 }, (_, i) => ({ time: i * 3600e3, open: 100, high: 100.1, low: 99.9, close: 100, volumeto: 10 }));
+  for (const st of STRATEGIES) {
+    if (!["1h", "4h"].includes(st.tf)) problems.push(`lab: ${st.id} has timeframe ${st.tf}`);
+    if (openTrade(st, flat)) problems.push(`lab: ${st.id} fired on a dead flat market`);
+  }
+  // a full pass on made-up candles: a volume breakout opens one Breakout Up trade, the same bar never opens a second,
+  // the next bar closes it as a win, and a stopped feed opens nothing
+  {
+    const H = 3600e3, t0 = 1_700_000_000_000 - (1_700_000_000_000 % H);
+    const bar = (i, o, h, l, cl, vol) => ({ time: t0 + i * H, open: o, high: h, low: l, close: cl, volumeto: vol });
+    const base = Array.from({ length: 300 }, (_, i) => { const p = 100 + i * 0.1; return bar(i, p, p + 0.3, p - 0.3, p + 0.1, 10); });
+    const lastC = base[299].close;
+    const brk = bar(300, lastC, lastC + 4, lastC, lastC + 3.5, 40);
+    const now1 = t0 + 301 * H + 5 * 60e3; // just after the breakout bar closed
+    const p1 = labPass(emptyData(), { "1h": [...base, brk], "4h": [] }, now1);
+    if (p1.out.opened.length !== 1 || p1.out.opened[0].strategy !== "breakout-up-1h") problems.push("lab pass: expected exactly one Breakout Up trade, got " + JSON.stringify(p1.out.opened));
+    const p1b = labPass(p1.data, { "1h": [...base, brk], "4h": [] }, now1);
+    if (p1b.out.opened.length || p1b.data.trades.length !== 1) problems.push("lab pass: the same bar must not open a second trade");
+    const t = p1.data.trades[0];
+    const win = bar(301, brk.close, t.target + 1, brk.close, t.target, 20);
+    const p2 = labPass(p1.data, { "1h": [...base, brk, win], "4h": [] }, t0 + 302 * H + 5 * 60e3);
+    if (p2.out.closed.length !== 1 || p2.out.closed[0].status !== "won" || !(p2.out.closed[0].r > 0)) problems.push("lab pass: the next bar should close the trade as a win, got " + JSON.stringify(p2.out.closed));
+    if (p1.data.trades[0].status !== "open") problems.push("lab pass: the old data must not be changed in place");
+    const stale = labPass(emptyData(), { "1h": [...base, brk], "4h": [] }, t0 + 400 * H);
+    if (stale.out.opened.length) problems.push("lab pass: a feed that stopped updating must not open trades");
+    const sb = scoreboard(p2.data);
+    if (!sb.includes("Breakout Up") || !sb.includes("1 of 30")) problems.push("lab scoreboard: expected the Breakout Up line with 1 of 30");
+  }
+}
+
 // v25.9: the version shown on the site (lib/version.js) must match the newest entry in memory/version-history.md.
 {
   const { APP_VERSION } = await import("../lib/version.js");

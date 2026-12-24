@@ -252,3 +252,5 @@ v27.9 (Dec 13, Na: "Ok. Build and push", after the reset: "for now we only keep 
 v28.0 (Dec 14, Na: "1. Yes"): signed out visitors now see only the headline, dial, stage line and the Price vs averages ladder. The four moves, Mood, Heavy volume and all four charts are blurred or locked behind the free account (one lock pill over the moves and Mood/Heavy volume).
 
 v28.2 (Dec 21, Na: "revert and scratch this idea. I dont want to set this up"). The Lab (v28.1) is removed: its pages, routes, library, hourly workflow and tests are gone. Site is back to the v28.0 Meter. No separate database or GitHub secret is needed.
+
+v28.3 (Dec 24, Na: "option 1"). The Lab is back with no database and nothing for Na to set up. An hourly GitHub job (.github/workflows/lab.yml) paper trades the same four Bitcoin candidates (lib/lab/) on live Coinbase prices and saves trades.json plus a plain-English scoreboard.md on a separate lab-data branch. vercel.json stops Vercel from building that branch. No site page, no emails, no secrets. Graduation rule unchanged: 30 finished trades with a positive average after 0.10 osts per side.

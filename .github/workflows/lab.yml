@@ -1,0 +1,35 @@
+# The Lab's hourly pass: four Bitcoin strategies paper trading on live prices. No database and no secrets.
+# Results live on the lab-data branch (trades.json and a plain-English scoreboard.md). Vercel never builds that branch (see vercel.json).
+name: lab
+on:
+  schedule:
+    - cron: "3 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: lab
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: code
+      - uses: actions/checkout@v4
+        with:
+          ref: lab-data
+          path: data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run one Lab pass
+        run: node code/scripts/lab-run.mjs data
+      - name: Save the results
+        working-directory: data
+        run: |
+          git config user.name "Setpoint Lab"
+          git config user.email "lab@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -m "lab: $(date -u +%Y-%m-%dT%H:%MZ)"; git push; }
