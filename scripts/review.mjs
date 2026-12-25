@@ -275,6 +275,7 @@ for (const [f, t] of src) {
     if (!["1h", "4h"].includes(st.tf)) problems.push(`lab: ${st.id} has timeframe ${st.tf}`);
     if (openTrade(st, flat)) problems.push(`lab: ${st.id} fired on a dead flat market`);
   }
+  const win0 = (brk, base, bar) => bar(301, brk.close, brk.close + 50, brk.close, brk.close + 40, 5); // one huge up bar: any target above is hit
   // a full pass on made-up candles: a volume breakout opens one Breakout Up trade, the same bar never opens a second,
   // the next bar closes it as a win, and a stopped feed opens nothing
   {
@@ -295,6 +296,21 @@ for (const [f, t] of src) {
     if (p1.data.trades[0].status !== "open") problems.push("lab pass: the old data must not be changed in place");
     const stale = labPass(emptyData(), { "1h": [...base, brk], "4h": [] }, t0 + 400 * H);
     if (stale.out.opened.length) problems.push("lab pass: a feed that stopped updating must not open trades");
+    // catch-up: a run that wakes up hours late still finds the breakout and the win that happened while it slept
+    {
+      const seed = { ...emptyData(), lastBar: { "1h": t0 + 300 * H } }; // last pass saw everything up to the end of bar 299
+      const w0 = win0(brk, base, bar);
+      const quiet = [302, 303, 304, 305].map((i) => bar(i, w0.close, w0.close + 0.2, w0.close - 0.2, w0.close, 10)); // the feed is current, just nothing happens
+      const feed = [...base, brk, w0, ...quiet];
+      const gap = labPass(seed, { "1h": feed, "4h": [] }, t0 + 306 * H + 5 * 60e3);
+      if (gap.out.opened.length !== 1) problems.push("lab catch-up: a late run must still open the trade it slept through, got " + JSON.stringify(gap.out.opened));
+      if (gap.out.closed.length !== 1 || gap.out.closed[0].status !== "won") problems.push("lab catch-up: a late run must still close it, got " + JSON.stringify(gap.out.closed));
+      const again = labPass(gap.data, { "1h": feed, "4h": [] }, t0 + 306 * H + 10 * 60e3);
+      if (again.out.opened.length || again.out.closed.length || again.data.trades.length !== 1) problems.push("lab catch-up: running again must change nothing");
+      // a file with no watermark but a start time catches up from that start, and never before it
+      const early = labPass({ ...emptyData(), startedAt: t0 + 100 * H }, { "1h": [...base, brk], "4h": [] }, now1);
+      if (early.data.trades.length !== 1) problems.push("lab catch-up: startedAt should still find the breakout after it");
+    }
     const sb = scoreboard(p2.data);
     if (!sb.includes("Breakout Up") || !sb.includes("1 of 30")) problems.push("lab scoreboard: expected the Breakout Up line with 1 of 30");
   }

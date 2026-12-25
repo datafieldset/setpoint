@@ -13,6 +13,9 @@ if (!dir) { console.error("usage: node scripts/lab-run.mjs <data folder>"); proc
 const file = path.join(dir, "trades.json");
 const data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : emptyData();
 
+// The Lab went live Dec 24 2026 at 20:00 UTC. A file that has no bar watermark yet catches up from that moment.
+if (!data.lastBar && !data.startedAt) data.startedAt = Date.UTC(2026, 11, 24, 20, 0);
+
 let candles;
 try {
   candles = { "1h": await fetchCandles("BTC", "1h"), "4h": await fetchCandles("BTC", "4h") };
