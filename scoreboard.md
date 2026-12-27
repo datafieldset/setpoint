@@ -1,6 +1,6 @@
 # Setpoint Lab
 
-Last run: 2026-12-27 07:00 UTC
+Last run: 2026-12-27 14:26 UTC
 
 A strategy graduates after 30 finished paper trades with a positive average after costs. R is one stop-loss: +1R means it made what it risked.
 
@@ -9,7 +9,7 @@ Day high broken on heavy volume, with the trend.
 
 - Status: testing
 - Finished trades: 0 of 30
-- Open now: none
+- Open now: buy at $49,732, stop $48,981, target $52,736
 
 ## Breakdown (short, 1h chart)
 Day low broken on heavy volume, with the trend.
