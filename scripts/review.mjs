@@ -276,6 +276,22 @@ for (const [f, t] of src) {
     if (openTrade(st, flat)) problems.push(`lab: ${st.id} fired on a dead flat market`);
   }
   const win0 = (brk, base, bar) => bar(301, brk.close, brk.close + 50, brk.close, brk.close + 40, 5); // one huge up bar: any target above is hit
+  // the new shapes fire when they should: a huge strong hour on double volume is a Thrust Up and a Thrust Down mirror, a 20 bar high on volume is Breakout 4h
+  {
+    const calm = Array.from({ length: 60 }, (_, i) => ({ time: i * 4 * 3600e3, open: 100, high: 100.6, low: 99.4, close: 100.1 + (i % 2) * 0.1, volumeto: 10 }));
+    const last = calm[calm.length - 1];
+    const up = [...calm, { time: 60 * 4 * 3600e3, open: last.close, high: last.close + 6, low: last.close, close: last.close + 5.8, volumeto: 40 }];
+    const down = [...calm, { time: 60 * 4 * 3600e3, open: last.close, high: last.close, low: last.close - 6, close: last.close - 5.8, volumeto: 40 }];
+    const byId = (id) => STRATEGIES.find((x) => x.id === id);
+    const tu = openTrade(byId("thrust-up-1h"), up), td = openTrade(byId("thrust-down-1h"), down);
+    if (!tu || !(tu.stop < tu.entry && tu.target > tu.entry)) problems.push("lab: Thrust Up should fire on a huge strong green bar");
+    if (!td || !(td.stop > td.entry && td.target < td.entry)) problems.push("lab: Thrust Down should fire on a huge strong red bar");
+    if (openTrade(byId("thrust-down-1h"), up) || openTrade(byId("thrust-up-1h"), down)) problems.push("lab: a thrust must not fire the wrong way");
+    const trend = Array.from({ length: 60 }, (_, i) => ({ time: i * 4 * 3600e3, open: 100 + i * 0.2, high: 100.4 + i * 0.2, low: 99.8 + i * 0.2, close: 100.2 + i * 0.2, volumeto: 10 }));
+    const lt = trend[59];
+    const bo4 = [...trend, { time: 60 * 4 * 3600e3, open: lt.close, high: lt.close + 3, low: lt.close, close: lt.close + 2.8, volumeto: 20 }];
+    if (!openTrade(byId("breakout-up-4h"), bo4)) problems.push("lab: Breakout 4h should fire on a 20 bar high with volume");
+  }
   // a full pass on made-up candles: a volume breakout opens one Breakout Up trade, the same bar never opens a second,
   // the next bar closes it as a win, and a stopped feed opens nothing
   {
