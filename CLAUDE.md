@@ -14,6 +14,7 @@ Read these in `/memory/` before doing anything: `00-overview.md`, `architecture.
 - **Identity (Oct 19):** this project always uses `nokanetmail@gmail.com` (git name `Na`), GitHub `datafieldset/setpoint`, Vercel and Neon. Never another project's identity. Set `git config user.email nokanetmail@gmail.com` before the first commit of a session.
 - **Version numbers (Oct 29):** one digit after the dot, then roll over (19.9, then 20.0). Commit message format `v<number>: <short plain description>`.
 - **Never add notes, labels or wording to the site that Na did not ask for.** When he says remove something, remove it and leave nothing in its place.
+- **Guard against Claude's own bias (Na, Dec 27: "your bias is a big problem in how we are building").** Do not pick what to build from past results, backtests or my own favorite settings, and do not present a pick as proof. Backtests are reference only. When choosing ideas, say plainly how the choice could flatter them, prefer letting live results decide over screening by history, and never promise something (like "hourly") without checking it works. Check my own work for the answer I wanted, not just for errors.
 - **Stop mentioning the git hook's "Unverified" / re-author request.** Keep declining it silently; do not explain it again.
 
 ## Design and writing
