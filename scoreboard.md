@@ -1,6 +1,6 @@
 # Setpoint Lab
 
-Last run: 2026-12-27 19:36 UTC
+Last run: 2026-12-27 20:23 UTC
 
 A strategy graduates after 30 finished paper trades with a positive average after costs. R is one stop-loss: +1R means it made what it risked.
 
@@ -27,6 +27,90 @@ Day low broken on heavy volume, with the trend.
 
 ## Trend Touch B (buy, 4h chart)
 Same entry as Trend Touch, tighter stop and target.
+
+- Status: testing
+- Finished trades: 0 of 30
+- Open now: none
+
+## Big Bounce (buy, 4h chart)
+Fell 8% or more over a few days, then the first green 4 hour bar closes above the last one.
+
+- Status: testing
+- Finished trades: 0 of 30
+- Open now: none
+
+## Breakout 4h (buy, 4h chart)
+Three week high broken on volume, above the 50 line.
+
+- Status: testing
+- Finished trades: 0 of 30
+- Open now: none
+
+## Thrust Up (buy, 1h chart)
+One huge, strong green hour on double volume. Ride the push.
+
+- Status: testing
+- Finished trades: 0 of 30
+- Open now: none
+
+## Thrust Down (short, 1h chart)
+One huge, strong red hour on double volume. Ride the push.
+
+- Status: testing
+- Finished trades: 0 of 30
+- Open now: none
+
+## Cross Up (buy, 4h chart)
+The 20 line crosses above the 50 line on the 4 hour chart.
+
+- Status: testing
+- Finished trades: 0 of 30
+- Open now: none
+
+## Bounce (buy, 1h chart)
+Fell 5% or more in a day, then the first green bar closes above the last one.
+
+- Status: testing
+- Finished trades: 0 of 30
+- Open now: none
+
+## Breakdown Quick (short, 1h chart)
+Half day low broken on solid volume, below the 20 line.
+
+- Status: testing
+- Finished trades: 0 of 30
+- Open now: none
+
+## Breakdown 4h (short, 4h chart)
+Three week low broken on volume, below the 50 line.
+
+- Status: testing
+- Finished trades: 0 of 30
+- Open now: none
+
+## Squeeze Up (buy, 1h chart)
+After an unusually quiet stretch, a break above the last 20 hours on volume.
+
+- Status: testing
+- Finished trades: 0 of 30
+- Open now: none
+
+## Squeeze Down (short, 1h chart)
+After an unusually quiet stretch, a break below the last 20 hours on volume.
+
+- Status: testing
+- Finished trades: 0 of 30
+- Open now: none
+
+## Stretch Buy (buy, 1h chart)
+Pushed far under its 20 hour average, then a green bar.
+
+- Status: testing
+- Finished trades: 0 of 30
+- Open now: none
+
+## Cross Down (short, 4h chart)
+The 20 line crosses below the 50 line on the 4 hour chart.
 
 - Status: testing
 - Finished trades: 0 of 30
