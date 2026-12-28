@@ -1,6 +1,6 @@
 # Setpoint Lab
 
-Last run: 2026-12-28 05:58 UTC
+Last run: 2026-12-28 16:18 UTC
 
 A strategy graduates after 30 finished paper trades with a positive average after costs. R is one stop-loss: +1R means it made what it risked.
 
