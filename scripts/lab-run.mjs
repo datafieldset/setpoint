@@ -5,13 +5,14 @@
 import fs from "fs";
 import path from "path";
 import { fetchCandles } from "../lib/marketContext.js";
-import { labPass, emptyData } from "../lib/lab/pass.js";
+import { labPass, emptyData, migrate } from "../lib/lab/pass.js";
+import { STRATEGIES } from "../lib/lab/strategies.js";
 import { scoreboard } from "../lib/lab/scoreboard.js";
 
 const dir = process.argv[2];
 if (!dir) { console.error("usage: node scripts/lab-run.mjs <data folder>"); process.exit(2); }
 const file = path.join(dir, "trades.json");
-const data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : emptyData();
+const data = migrate(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : emptyData(), STRATEGIES.map((x) => x.id));
 
 // The Lab went live Dec 24 2026 at 20:00 UTC. A file that has no bar watermark yet catches up from that moment.
 if (!data.lastBar && !data.startedAt) data.startedAt = Date.UTC(2026, 11, 24, 20, 0);

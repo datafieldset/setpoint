@@ -292,6 +292,31 @@ for (const [f, t] of src) {
     const bo4 = [...trend, { time: 60 * 4 * 3600e3, open: lt.close, high: lt.close + 3, low: lt.close, close: lt.close + 2.8, volumeto: 20 }];
     if (!openTrade(byId("breakout-up-4h"), bo4)) problems.push("lab: Breakout 4h should fire on a 20 bar high with volume");
   }
+  // two strategies on the SAME chart must both get their turn in one pass (Dec 29 bug: the first one advanced a shared watermark and starved the rest)
+  {
+    const { labPass: lp, emptyData: ed, migrate } = await import("../lib/lab/pass.js");
+    const H4 = 4 * 3600e3, t0 = 1_700_000_000_000 - (1_700_000_000_000 % H4);
+    const cs4 = [];
+    for (let i = 0; i < 70; i++) { const p = 100 + i * 0.5; cs4.push({ time: t0 + i * H4, open: p, high: p + 0.4, low: p - 0.4, close: p + 0.2, volumeto: 10 }); }
+    const ps = cs4[69].close; // dip to the 20 line on bar 70, close back above it, green, on bar 71
+    cs4.push({ time: t0 + 70 * H4, open: ps, high: ps + 0.1, low: ps - 12, close: ps - 3, volumeto: 10 });
+    cs4.push({ time: t0 + 71 * H4, open: ps - 3, high: ps + 6, low: ps - 3.5, close: ps + 5, volumeto: 10 });
+    const ids = ["trend-touch-4h", "trend-touch-b-4h"];
+    const fires = ids.map((id) => !!openTrade(STRATEGIES.find((x) => x.id === id), cs4));
+    if (!fires[0] || !fires[1]) problems.push("lab test setup: Trend Touch and Trend Touch B should both fire on the made-up pullback, got " + fires);
+    else {
+      const r = lp(ed(), { "1h": [], "4h": cs4 }, t0 + 72 * H4 + 5 * 60e3);
+      const got = r.out.opened.map((o) => o.strategy).sort();
+      if (got.join() !== ids.slice().sort().join()) problems.push("lab pass: both strategies on the same chart must open, got " + JSON.stringify(got));
+    }
+    // migration from per-chart to per-strategy watermarks keeps the two that were working and puts the rest back to when they should have started
+    const old = { trades: [], status: {}, lastRun: 1, lastBar: { "1h": 111, "4h": 222 } };
+    const m = migrate(old, STRATEGIES.map((x) => x.id));
+    if (m.lastBar["breakout-up-1h"] !== 111 || m.lastBar["trend-touch-4h"] !== 222) problems.push("lab migrate: the two working strategies must keep their watermark");
+    if ("1h" in m.lastBar || "4h" in m.lastBar) problems.push("lab migrate: old per-chart keys must be removed");
+    if (!(m.liveFrom["bounce-4h"] > 0) || !(m.liveFrom["breakdown-1h"] > 0) || "breakout-up-1h" in m.liveFrom) problems.push("lab migrate: the others need a liveFrom and the working two must not");
+    if (migrate(m, STRATEGIES.map((x) => x.id)) !== m) problems.push("lab migrate: a second call must do nothing");
+  }
   // a full pass on made-up candles: a volume breakout opens one Breakout Up trade, the same bar never opens a second,
   // the next bar closes it as a win, and a stopped feed opens nothing
   {
@@ -301,31 +326,33 @@ for (const [f, t] of src) {
     const lastC = base[299].close;
     const brk = bar(300, lastC, lastC + 4, lastC, lastC + 3.5, 40);
     const now1 = t0 + 301 * H + 5 * 60e3; // just after the breakout bar closed
+    const bu = (arr) => arr.filter((x) => x.strategy === "breakout-up-1h"); // other ideas may fire on the same bar too, so look at one
     const p1 = labPass(emptyData(), { "1h": [...base, brk], "4h": [] }, now1);
-    if (p1.out.opened.length !== 1 || p1.out.opened[0].strategy !== "breakout-up-1h") problems.push("lab pass: expected exactly one Breakout Up trade, got " + JSON.stringify(p1.out.opened));
+    if (bu(p1.out.opened).length !== 1) problems.push("lab pass: expected exactly one Breakout Up trade, got " + JSON.stringify(p1.out.opened));
     const p1b = labPass(p1.data, { "1h": [...base, brk], "4h": [] }, now1);
-    if (p1b.out.opened.length || p1b.data.trades.length !== 1) problems.push("lab pass: the same bar must not open a second trade");
-    const t = p1.data.trades[0];
+    if (p1b.out.opened.length || p1b.data.trades.length !== p1.data.trades.length) problems.push("lab pass: the same bar must not open a second trade");
+    const t = p1.data.trades.find((x) => x.strategy === "breakout-up-1h");
     const win = bar(301, brk.close, t.target + 1, brk.close, t.target, 20);
     const p2 = labPass(p1.data, { "1h": [...base, brk, win], "4h": [] }, t0 + 302 * H + 5 * 60e3);
-    if (p2.out.closed.length !== 1 || p2.out.closed[0].status !== "won" || !(p2.out.closed[0].r > 0)) problems.push("lab pass: the next bar should close the trade as a win, got " + JSON.stringify(p2.out.closed));
-    if (p1.data.trades[0].status !== "open") problems.push("lab pass: the old data must not be changed in place");
+    const c2 = bu(p2.out.closed);
+    if (c2.length !== 1 || c2[0].status !== "won" || !(c2[0].r > 0)) problems.push("lab pass: the next bar should close the trade as a win, got " + JSON.stringify(p2.out.closed));
+    if (p1.data.trades.find((x) => x.strategy === "breakout-up-1h").status !== "open") problems.push("lab pass: the old data must not be changed in place");
     const stale = labPass(emptyData(), { "1h": [...base, brk], "4h": [] }, t0 + 400 * H);
     if (stale.out.opened.length) problems.push("lab pass: a feed that stopped updating must not open trades");
     // catch-up: a run that wakes up hours late still finds the breakout and the win that happened while it slept
     {
-      const seed = { ...emptyData(), lastBar: { "1h": t0 + 300 * H } }; // last pass saw everything up to the end of bar 299
+      const seed = { ...emptyData(), startedAt: t0 + 300 * H }; // everything up to the end of bar 299 was already seen
       const w0 = win0(brk, base, bar);
       const quiet = [302, 303, 304, 305].map((i) => bar(i, w0.close, w0.close + 0.2, w0.close - 0.2, w0.close, 10)); // the feed is current, just nothing happens
       const feed = [...base, brk, w0, ...quiet];
       const gap = labPass(seed, { "1h": feed, "4h": [] }, t0 + 306 * H + 5 * 60e3);
-      if (gap.out.opened.length !== 1) problems.push("lab catch-up: a late run must still open the trade it slept through, got " + JSON.stringify(gap.out.opened));
-      if (gap.out.closed.length !== 1 || gap.out.closed[0].status !== "won") problems.push("lab catch-up: a late run must still close it, got " + JSON.stringify(gap.out.closed));
+      if (bu(gap.out.opened).length !== 1) problems.push("lab catch-up: a late run must still open the trade it slept through, got " + JSON.stringify(gap.out.opened));
+      if (bu(gap.out.closed).length !== 1 || bu(gap.out.closed)[0].status !== "won") problems.push("lab catch-up: a late run must still close it, got " + JSON.stringify(gap.out.closed));
       const again = labPass(gap.data, { "1h": feed, "4h": [] }, t0 + 306 * H + 10 * 60e3);
-      if (again.out.opened.length || again.out.closed.length || again.data.trades.length !== 1) problems.push("lab catch-up: running again must change nothing");
+      if (again.out.opened.length || again.out.closed.length || again.data.trades.length !== gap.data.trades.length) problems.push("lab catch-up: running again must change nothing");
       // a file with no watermark but a start time catches up from that start, and never before it
       const early = labPass({ ...emptyData(), startedAt: t0 + 100 * H }, { "1h": [...base, brk], "4h": [] }, now1);
-      if (early.data.trades.length !== 1) problems.push("lab catch-up: startedAt should still find the breakout after it");
+      if (!early.data.trades.some((x) => x.strategy === "breakout-up-1h")) problems.push("lab catch-up: startedAt should still find the breakout after it");
     }
     const sb = scoreboard(p2.data);
     if (!sb.includes("Breakout Up") || !sb.includes("1 of 30")) problems.push("lab scoreboard: expected the Breakout Up line with 1 of 30");
