@@ -26,13 +26,79 @@
    "maxBars": 96,
    "status": "open",
    "openedAt": 1798505852088
+  },
+  {
+   "strategy": "breakdown-1h",
+   "tf": "1h",
+   "dir": "short",
+   "barTime": 1798419600000,
+   "entry": 48763.13,
+   "stop": 50122.37857142857,
+   "target": 43326.13571428571,
+   "maxBars": 96,
+   "status": "open",
+   "openedAt": 1798584493967
+  },
+  {
+   "strategy": "trend-touch-b-4h",
+   "tf": "4h",
+   "dir": "long",
+   "barTime": 1798488000000,
+   "entry": 48964.52,
+   "stop": 47209.01821428571,
+   "target": 54231.025357142855,
+   "maxBars": 72,
+   "status": "open",
+   "openedAt": 1798584493967
+  },
+  {
+   "strategy": "breakdown-loose-1h",
+   "tf": "1h",
+   "dir": "short",
+   "barTime": 1798419600000,
+   "entry": 48763.13,
+   "stop": 49895.83714285714,
+   "target": 45365.00857142857,
+   "maxBars": 72,
+   "status": "open",
+   "openedAt": 1798584493967
   }
  ],
  "status": {},
- "lastRun": 1798563994472,
+ "lastRun": 1798584493967,
  "startedAt": 1798142400000,
  "lastBar": {
-  "1h": 1798563600000,
-  "4h": 1798560000000
+  "breakout-up-1h": 1798581600000,
+  "trend-touch-4h": 1798574400000,
+  "breakdown-1h": 1798581600000,
+  "trend-touch-b-4h": 1798574400000,
+  "bounce-4h": 1798574400000,
+  "breakout-up-4h": 1798574400000,
+  "thrust-up-1h": 1798581600000,
+  "thrust-down-1h": 1798581600000,
+  "cross-up-4h": 1798574400000,
+  "bounce-1h": 1798581600000,
+  "breakdown-loose-1h": 1798581600000,
+  "breakdown-4h": 1798574400000,
+  "squeeze-up-1h": 1798581600000,
+  "squeeze-down-1h": 1798581600000,
+  "stretch-buy-1h": 1798581600000,
+  "cross-down-4h": 1798574400000
+ },
+ "liveFrom": {
+  "breakdown-1h": 1798225200000,
+  "trend-touch-b-4h": 1798225200000,
+  "bounce-4h": 1798403400000,
+  "breakout-up-4h": 1798403400000,
+  "thrust-up-1h": 1798403400000,
+  "thrust-down-1h": 1798403400000,
+  "cross-up-4h": 1798403400000,
+  "bounce-1h": 1798403400000,
+  "breakdown-loose-1h": 1798403400000,
+  "breakdown-4h": 1798403400000,
+  "squeeze-up-1h": 1798403400000,
+  "squeeze-down-1h": 1798403400000,
+  "stretch-buy-1h": 1798403400000,
+  "cross-down-4h": 1798403400000
  }
 }
