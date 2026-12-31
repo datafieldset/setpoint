@@ -36,8 +36,11 @@
    "stop": 50122.37857142857,
    "target": 43326.13571428571,
    "maxBars": 96,
-   "status": "open",
-   "openedAt": 1798584493967
+   "status": "lost",
+   "openedAt": 1798584493967,
+   "exitPrice": 50122.37857142857,
+   "exitTime": 1798671600000,
+   "r": -1.0727501287476062
   },
   {
    "strategy": "trend-touch-b-4h",
@@ -60,8 +63,11 @@
    "stop": 49895.83714285714,
    "target": 45365.00857142857,
    "maxBars": 72,
-   "status": "open",
-   "openedAt": 1798584493967
+   "status": "lost",
+   "openedAt": 1798584493967,
+   "exitPrice": 49895.83714285714,
+   "exitTime": 1798668000000,
+   "r": -1.0871001544971275
   },
   {
    "strategy": "thrust-up-1h",
@@ -89,25 +95,25 @@
   }
  ],
  "status": {},
- "lastRun": 1798663409983,
+ "lastRun": 1798681033109,
  "startedAt": 1798142400000,
  "lastBar": {
-  "breakout-up-1h": 1798660800000,
-  "trend-touch-4h": 1798660800000,
-  "breakdown-1h": 1798660800000,
-  "trend-touch-b-4h": 1798660800000,
-  "bounce-4h": 1798660800000,
-  "breakout-up-4h": 1798660800000,
-  "thrust-up-1h": 1798660800000,
-  "thrust-down-1h": 1798660800000,
-  "cross-up-4h": 1798660800000,
-  "bounce-1h": 1798660800000,
-  "breakdown-loose-1h": 1798660800000,
-  "breakdown-4h": 1798660800000,
-  "squeeze-up-1h": 1798660800000,
-  "squeeze-down-1h": 1798660800000,
-  "stretch-buy-1h": 1798660800000,
-  "cross-down-4h": 1798660800000
+  "breakout-up-1h": 1798678800000,
+  "trend-touch-4h": 1798675200000,
+  "breakdown-1h": 1798678800000,
+  "trend-touch-b-4h": 1798675200000,
+  "bounce-4h": 1798675200000,
+  "breakout-up-4h": 1798675200000,
+  "thrust-up-1h": 1798678800000,
+  "thrust-down-1h": 1798678800000,
+  "cross-up-4h": 1798675200000,
+  "bounce-1h": 1798678800000,
+  "breakdown-loose-1h": 1798678800000,
+  "breakdown-4h": 1798675200000,
+  "squeeze-up-1h": 1798678800000,
+  "squeeze-down-1h": 1798678800000,
+  "stretch-buy-1h": 1798678800000,
+  "cross-down-4h": 1798675200000
  },
  "liveFrom": {
   "breakdown-1h": 1798225200000,

@@ -1,6 +1,6 @@
 # Setpoint Lab
 
-Last run: 2026-12-30 20:43 UTC
+Last run: 2026-12-31 01:37 UTC
 
 A strategy graduates after 30 finished paper trades with a positive average after costs. R is one stop-loss: +1R means it made what it risked.
 
@@ -17,8 +17,10 @@ Day high broken on heavy volume, with the trend.
 Day low broken on heavy volume, with the trend.
 
 - Status: testing
-- Finished trades: 0 of 30
-- Open now: short at $48,763, stop $50,122, target $43,326
+- Finished trades: 1 of 30, 0% won, average -1.07R
+- Open now: none
+- Latest:
+  - 2026-12-30 23:00 UTC: lost, -1.07R
 
 ## Trend Touch (buy, 4h chart)
 4h uptrend, back to the 20 line, close above it. Wide stop, big target.
@@ -80,8 +82,10 @@ Fell 5% or more in a day, then the first green bar closes above the last one.
 Half day low broken on solid volume, below the 20 line.
 
 - Status: testing
-- Finished trades: 0 of 30
-- Open now: short at $48,763, stop $49,896, target $45,365
+- Finished trades: 1 of 30, 0% won, average -1.09R
+- Open now: none
+- Latest:
+  - 2026-12-30 22:00 UTC: lost, -1.09R
 
 ## Breakdown 4h (short, 4h chart)
 Three week low broken on volume, below the 50 line.
