@@ -1,6 +1,6 @@
 # Setpoint Lab
 
-Last run: 2026-12-31 09:15 UTC
+Last run: 2026-12-31 17:48 UTC
 
 A strategy graduates after 30 finished paper trades with a positive average after costs. R is one stop-loss: +1R means it made what it risked.
 
@@ -62,7 +62,7 @@ One huge, strong red hour on double volume. Ride the push.
 
 - Status: testing
 - Finished trades: 0 of 30
-- Open now: none
+- Open now: short at $49,581, stop $50,959, target $44,071
 
 ## Cross Up (buy, 4h chart)
 The 20 line crosses above the 50 line on the 4 hour chart.
@@ -83,7 +83,7 @@ Half day low broken on solid volume, below the 20 line.
 
 - Status: testing
 - Finished trades: 1 of 30, 0% won, average -1.09R
-- Open now: none
+- Open now: short at $49,581, stop $50,729, target $46,137
 - Latest:
   - 2026-12-30 22:00 UTC: lost, -1.09R
 
