@@ -1,6 +1,6 @@
 # Setpoint Lab
 
-Last run: 2026-12-31 01:37 UTC
+Last run: 2026-12-31 09:15 UTC
 
 A strategy graduates after 30 finished paper trades with a positive average after costs. R is one stop-loss: +1R means it made what it risked.
 
@@ -48,7 +48,7 @@ Three week high broken on volume, above the 50 line.
 
 - Status: testing
 - Finished trades: 0 of 30
-- Open now: none
+- Open now: buy at $51,072, stop $48,487, target $61,415
 
 ## Thrust Up (buy, 1h chart)
 One huge, strong green hour on double volume. Ride the push.
