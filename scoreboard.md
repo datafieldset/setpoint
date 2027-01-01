@@ -1,6 +1,6 @@
 # Setpoint Lab
 
-Last run: 2027-01-01 15:43 UTC
+Last run: 2027-01-01 22:06 UTC
 
 A strategy graduates after 30 finished paper trades with a positive average after costs. R is one stop-loss: +1R means it made what it risked.
 
@@ -8,9 +8,10 @@ A strategy graduates after 30 finished paper trades with a positive average afte
 Day high broken on heavy volume, with the trend.
 
 - Status: testing
-- Finished trades: 1 of 30, 0% won, average -1.13R
-- Open now: buy at $49,073, stop $47,845, target $53,986
+- Finished trades: 2 of 30, 0% won, average -1.11R
+- Open now: none
 - Latest:
+  - 2027-01-01 21:00 UTC: lost, -1.08R
   - 2026-12-27 23:00 UTC: lost, -1.13R
 
 ## Breakdown (short, 1h chart)
@@ -18,7 +19,7 @@ Day low broken on heavy volume, with the trend.
 
 - Status: testing
 - Finished trades: 1 of 30, 0% won, average -1.07R
-- Open now: none
+- Open now: short at $47,785, stop $48,895, target $43,346
 - Latest:
   - 2026-12-30 23:00 UTC: lost, -1.07R
 
@@ -54,8 +55,10 @@ Three week high broken on volume, above the 50 line.
 One huge, strong green hour on double volume. Ride the push.
 
 - Status: testing
-- Finished trades: 0 of 30
-- Open now: buy at $48,627, stop $47,552, target $52,930
+- Finished trades: 1 of 30, 0% won, average -1.09R
+- Open now: none
+- Latest:
+  - 2027-01-01 21:00 UTC: lost, -1.09R
 
 ## Thrust Down (short, 1h chart)
 One huge, strong red hour on double volume. Ride the push.
@@ -75,8 +78,10 @@ The 20 line crosses above the 50 line on the 4 hour chart.
 Fell 5% or more in a day, then the first green bar closes above the last one.
 
 - Status: testing
-- Finished trades: 0 of 30
-- Open now: buy at $49,270, stop $48,220, target $52,423
+- Finished trades: 1 of 30, 0% won, average -1.09R
+- Open now: none
+- Latest:
+  - 2027-01-01 21:00 UTC: lost, -1.09R
 
 ## Breakdown Quick (short, 1h chart)
 Half day low broken on solid volume, below the 20 line.
