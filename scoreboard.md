@@ -1,6 +1,6 @@
 # Setpoint Lab
 
-Last run: 2027-01-01 06:32 UTC
+Last run: 2027-01-01 15:43 UTC
 
 A strategy graduates after 30 finished paper trades with a positive average after costs. R is one stop-loss: +1R means it made what it risked.
 
@@ -106,7 +106,7 @@ After an unusually quiet stretch, a break below the last 20 hours on volume.
 
 - Status: testing
 - Finished trades: 0 of 30
-- Open now: none
+- Open now: short at $48,895, stop $49,500, target $47,077
 
 ## Stretch Buy (buy, 1h chart)
 Pushed far under its 20 hour average, then a green bar.
