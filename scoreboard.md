@@ -1,6 +1,6 @@
 # Setpoint Lab
 
-Last run: 2027-01-01 22:06 UTC
+Last run: 2027-01-02 03:18 UTC
 
 A strategy graduates after 30 finished paper trades with a positive average after costs. R is one stop-loss: +1R means it made what it risked.
 
@@ -34,8 +34,10 @@ Day low broken on heavy volume, with the trend.
 Same entry as Trend Touch, tighter stop and target.
 
 - Status: testing
-- Finished trades: 0 of 30
-- Open now: buy at $48,965, stop $47,209, target $54,231
+- Finished trades: 1 of 30, 0% won, average -1.05R
+- Open now: none
+- Latest:
+  - 2027-01-01 20:00 UTC: lost, -1.05R
 
 ## Big Bounce (buy, 4h chart)
 Fell 8% or more over a few days, then the first green 4 hour bar closes above the last one.
@@ -48,8 +50,10 @@ Fell 8% or more over a few days, then the first green 4 hour bar closes above th
 Three week high broken on volume, above the 50 line.
 
 - Status: testing
-- Finished trades: 0 of 30
-- Open now: buy at $51,072, stop $48,487, target $61,415
+- Finished trades: 1 of 30, 0% won, average -1.04R
+- Open now: none
+- Latest:
+  - 2027-01-01 20:00 UTC: lost, -1.04R
 
 ## Thrust Up (buy, 1h chart)
 One huge, strong green hour on double volume. Ride the push.
@@ -97,7 +101,7 @@ Three week low broken on volume, below the 50 line.
 
 - Status: testing
 - Finished trades: 0 of 30
-- Open now: none
+- Open now: short at $47,320, stop $49,708, target $40,156
 
 ## Squeeze Up (buy, 1h chart)
 After an unusually quiet stretch, a break above the last 20 hours on volume.
@@ -110,8 +114,10 @@ After an unusually quiet stretch, a break above the last 20 hours on volume.
 After an unusually quiet stretch, a break below the last 20 hours on volume.
 
 - Status: testing
-- Finished trades: 0 of 30
-- Open now: short at $48,895, stop $49,500, target $47,077
+- Finished trades: 1 of 30, 100% won, average +2.84R
+- Open now: none
+- Latest:
+  - 2027-01-01 23:00 UTC: won, +2.84R
 
 ## Stretch Buy (buy, 1h chart)
 Pushed far under its 20 hour average, then a green bar.
